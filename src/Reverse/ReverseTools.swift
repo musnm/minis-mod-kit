@@ -8,67 +8,12 @@
 //        "可用 r2_execute / binutils_query / file_query 分析"）、
 //        rootfs world 包集（radare2 5.9.8 / llvm19 / capstone / python3 / binutils）。
 //
+//  依赖 Support/POSIXRunner.swift（iOS 无 Foundation.Process）。
+//
 //  GPL-3.0
 //
 
 import Foundation
-
-// MARK: - 执行器
-
-public protocol ShellRunning: Sendable {
-    func run(_ command: String, timeout: TimeInterval) async throws -> ShellResult
-}
-
-public struct ShellResult: Sendable {
-    public let stdout: String
-    public let stderr: String
-    public let code: Int32
-    public var combined: String {
-        [stdout, stderr].filter { !$0.isEmpty }.joined(separator: "\n")
-    }
-}
-
-/// 默认实现：/bin/sh -c。App 内接上游 ISHShellExecutor 时替换即可。
-public struct ProcessShellRunner: ShellRunning {
-    public init() {}
-
-    public func run(_ command: String, timeout: TimeInterval = 120) async throws -> ShellResult {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/bin/sh")
-                process.arguments = ["-c", command]
-
-                let out = Pipe(), err = Pipe()
-                process.standardOutput = out
-                process.standardError = err
-
-                do {
-                    try process.run()
-                } catch {
-                    continuation.resume(throwing: error)
-                    return
-                }
-
-                let deadline = Date().addingTimeInterval(timeout)
-                while process.isRunning && Date() < deadline {
-                    usleep(50_000)
-                }
-                if process.isRunning { process.terminate() }
-
-                let outData = out.fileHandleForReading.readDataToEndOfFile()
-                let errData = err.fileHandleForReading.readDataToEndOfFile()
-                continuation.resume(returning: ShellResult(
-                    stdout: String(data: outData, encoding: .utf8) ?? "",
-                    stderr: String(data: errData, encoding: .utf8) ?? "",
-                    code: process.terminationStatus
-                ))
-            }
-        }
-    }
-}
-
-// MARK: - 工具
 
 public enum ReverseTools {
 
@@ -127,7 +72,7 @@ public enum ReverseTools {
 
     public static func handle(name: String,
                               arguments: [String: Any],
-                              runner: ShellRunning = ProcessShellRunner()) async throws -> String {
+                              runner: ShellRunning = POSIXShellRunner()) async throws -> String {
         switch name {
         case "r2_execute":     return try await r2Execute(arguments, runner)
         case "binutils_query": return try await binutilsQuery(arguments, runner)
@@ -147,10 +92,8 @@ public enum ReverseTools {
         }
         try ensureReadable(file)
 
-        let quotedFile = shellQuote(file)
-        let quotedCommands = shellQuote(commands)
         let result = try await runner.run(
-            "r2 -q -e scr.color=0 -e bin.relocs.apply=true -c \(quotedCommands) \(quotedFile) 2>&1",
+            "r2 -q -e scr.color=0 -e bin.relocs.apply=true -c \(shellQuote(commands)) \(shellQuote(file)) 2>&1",
             timeout: 180
         )
         return try offload(result.combined, hint: "r2", prefix: (file as NSString).lastPathComponent)
@@ -172,13 +115,12 @@ public enum ReverseTools {
         }
         try ensureReadable(file)
 
-        let isMachO = try await looksLikeMachO(file, runner)
         var command = tool
-        if isMachO {
+        if try await looksLikeMachO(file, runner) {
             command = command
                 .replacingOccurrences(of: "objdump", with: "llvm-objdump --macho")
-                .replacingOccurrences(of: "nm", with: "llvm-nm")
                 .replacingOccurrences(of: "readelf", with: "llvm-readobj")
+                .replacingOccurrences(of: "nm", with: "llvm-nm")
         }
         let result = try await runner.run("\(command) \(shellQuote(file)) 2>&1", timeout: 120)
         return try offload(result.combined, hint: "binutils", prefix: (file as NSString).lastPathComponent)
@@ -262,13 +204,8 @@ public enum ReverseToolchain {
     r2 -qc 'Lc' -- 2>/dev/null | grep -i ghidra >/dev/null && echo "r2ghidra 已加载" || echo "r2ghidra 未加载"
     """
 
-    public static func probe(_ runner: ShellRunning = ProcessShellRunner()) async throws -> String {
-        let result = try await runner.run(
-            "r2 -v 2>/dev/null | head -1; python3 -c 'import capstone;print(\"capstone\", capstone.__version__)' "
-            + "2>/dev/null || echo \"capstone 模块缺失\"; "
-            + "r2 -qc 'Lc' -- 2>/dev/null | grep -i ghidra >/dev/null && echo \"r2ghidra 已加载\" || echo \"r2ghidra 未加载\"",
-            timeout: 60
-        )
+    public static func probe(_ runner: ShellRunning = POSIXShellRunner()) async throws -> String {
+        let result = try await runner.run(verifyCommand, timeout: 60)
         return result.combined
     }
 }
