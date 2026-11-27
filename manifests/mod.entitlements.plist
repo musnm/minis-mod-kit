@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  mod.entitlements.plist
+  从魔改版主二进制的 LC_CODE_SIGNATURE superblob 直接解出（41 键）。
+  官方包只有 13 键。这里把 team / bundle 相关字段换成占位符，签之前替换：
+    OPENMINIS01      -> 你的 team id（TrollStore 自签可留任意值）
+    com.aztut.app    -> 目标 bundle id
+-->
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>OPENMINIS01.com.aztut.app</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>OPENMINIS01</string>
+
+	<!-- 沙盒脱困：能读越狱/巨魔路径的真正原因 -->
+	<key>platform-application</key>
+	<true/>
+	<key>com.apple.private.security.storage-exempt.heritable</key>
+	<true/>
+	<key>com.apple.private.security.storage.AppBundles</key>
+	<true/>
+	<key>com.apple.private.security.storage.AppDataContainers</key>
+	<true/>
+	<key>com.apple.private.MobileContainerManager.allowed</key>
+	<true/>
+	<key>com.apple.private.security.container-manager</key>
+	<true/>
+	<key>com.apple.security.exception.files.absolute-path.read-write</key>
+	<array>
+		<string>/</string>
+	</array>
+
+	<!-- 提权与进程控制 -->
+	<key>com.apple.private.persona-mgmt</key>
+	<true/>
+	<key>com.apple.private.proc-info</key>
+	<true/>
+	<key>proc_modify-allow</key>
+	<true/>
+	<key>get-task-allow</key>
+	<true/>
+	<key>task_for_pid-allow</key>
+	<true/>
+	<key>run-unsigned-code</key>
+	<true/>
+	<key>proc_info-allow</key>
+	<true/>
+	<key>com.apple.system-task-ports</key>
+	<true/>
+	<key>com.apple.system-task-ports.control</key>
+	<true/>
+	<key>com.apple.system-task-ports.token.control</key>
+	<true/>
+	<key>com.apple.private.thread-set-state</key>
+	<true/>
+	<key>com.apple.private.set-exception-port</key>
+	<true/>
+	<key>com.apple.security.cs.debugger</key>
+	<true/>
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+
+	<!-- 拉起/保活目标 App -->
+	<key>com.apple.springboard.launchapplications</key>
+	<true/>
+	<key>com.apple.frontboard.launchapplications</key>
+	<true/>
+	<key>com.apple.backboardd.launchapplications</key>
+	<true/>
+	<key>com.apple.springboard.appbackgroundstyle</key>
+	<true/>
+	<key>com.apple.runningboard.assertions.frontboard</key>
+	<true/>
+	<key>com.apple.runningboard.process-state</key>
+	<true/>
+	<key>com.apple.runningboard.launchprocess</key>
+	<true/>
+
+	<!-- mach lookup -->
+	<key>com.apple.security.exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.apple.WebKit.WebContent</string>
+		<string>com.apple.WebKit.Networking</string>
+		<string>com.apple.WebKit.GPU</string>
+		<string>com.apple.springboard.services</string>
+		<string>com.apple.frontboard.systemappservices</string>
+		<string>com.apple.runningboardd</string>
+	</array>
+
+	<!-- TCC 直通 -->
+	<key>com.apple.private.tcc.allow</key>
+	<array>
+		<string>kTCCServiceAll</string>
+		<string>kTCCServiceSystemPolicyAllFiles</string>
+		<string>kTCCServiceLocation</string>
+		<string>kTCCServiceMediaLibrary</string>
+		<string>kTCCServiceMicrophone</string>
+		<string>kTCCServicePhotos</string>
+	</array>
+
+	<!-- 上游原有的能力 -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array>
+		<string>health-records</string>
+	</array>
+	<key>com.apple.developer.homekit</key>
+	<true/>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.aztut.app</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.nfc.readersession.formats</key>
+	<array>
+		<string>TAG</string>
+		<string>PACE</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>iCloud.com.aztut.app</string>
+	</array>
+	<key>com.apple.developer.weatherkit</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.aztut.app</string>
+	</array>
+</dict>
+</plist>
