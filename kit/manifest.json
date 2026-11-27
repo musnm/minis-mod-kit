@@ -1,0 +1,327 @@
+[
+ {
+  "path": "README.md",
+  "size": 3743,
+  "sha256": "74e23493b3fc2a91b49a2c0487e16518"
+ },
+ {
+  "path": "apply_mod.py",
+  "size": 10035,
+  "sha256": "ecb0dd9d78ad7283594bec4ee1a6a534"
+ },
+ {
+  "path": "decompiled/FuckDynamicInjector.txt",
+  "size": 11290,
+  "sha256": "82e039eec535dad652314e2db1916c4a"
+ },
+ {
+  "path": "decompiled/HookConfigBuilder.txt",
+  "size": 8028,
+  "sha256": "519ff8ddfde62adbf8a561f75e6a88aa"
+ },
+ {
+  "path": "decompiled/HostAccessManager.txt",
+  "size": 946,
+  "sha256": "70c2a59dbdbd5bd72d3a5b1073267b02"
+ },
+ {
+  "path": "decompiled/InjectBackgroundKeeper.txt",
+  "size": 6196,
+  "sha256": "1ce35c84028027a99e50acdf70be6479"
+ },
+ {
+  "path": "decompiled/JailbreakInjector.txt",
+  "size": 7247,
+  "sha256": "42313f3c6bcbaaa054a944db874dbfdc"
+ },
+ {
+  "path": "decompiled/SandboxRunner.txt",
+  "size": 6971,
+  "sha256": "3e485d87d0fae7803747d46964f4a340"
+ },
+ {
+  "path": "decompiled/StealthJS.txt",
+  "size": 4720,
+  "sha256": "48083df548cf9a16d869120ab79c52b8"
+ },
+ {
+  "path": "decompiled/decompile_inject.txt",
+  "size": 104310,
+  "sha256": "fb88e803282783da00aa5c0a91018b3c"
+ },
+ {
+  "path": "files/AVCodec.dylib",
+  "size": 339584,
+  "sha256": "f204c44b446bd74e91b6b501a6a0a47b"
+ },
+ {
+  "path": "files/CydiaSubstrate.framework.zip",
+  "size": 205210,
+  "sha256": "014c9bf1c910574e4bc113d1fe11d35f"
+ },
+ {
+  "path": "files/FuckInjectRunner",
+  "size": 242192,
+  "sha256": "ff825b6ace813dc67b0adc4c09ebe711"
+ },
+ {
+  "path": "files/FuckKfdHelper",
+  "size": 574824,
+  "sha256": "1716c7725314ac7d7ab2fc06392b0df3"
+ },
+ {
+  "path": "files/cat",
+  "size": 50144,
+  "sha256": "749406d2050a924699cfa791367f3ca8"
+ },
+ {
+  "path": "files/chown",
+  "size": 127456,
+  "sha256": "cf0394ff94882e1cbecac057c5d2b08f"
+ },
+ {
+  "path": "files/cp",
+  "size": 182640,
+  "sha256": "b34a269f208a4ea8cd9d25ae3f67e1ac"
+ },
+ {
+  "path": "files/ct_bypass",
+  "size": 204800,
+  "sha256": "e1cbd8b8b0f15990e48375dc34f42b26"
+ },
+ {
+  "path": "files/decrypt_helper.dylib",
+  "size": 2568216,
+  "sha256": "47d5e072220b6d2db06292cc4402df95"
+ },
+ {
+  "path": "files/icon.png",
+  "size": 5651,
+  "sha256": "788cbcf02105e544b119694b02a3aa93"
+ },
+ {
+  "path": "files/icon@2x.png",
+  "size": 15868,
+  "sha256": "3c33f2c44751aef27a8311f71140f392"
+ },
+ {
+  "path": "files/icon@3x.png",
+  "size": 29066,
+  "sha256": "dba68cb73e96ed98f62532561cf13595"
+ },
+ {
+  "path": "files/insert_dylib",
+  "size": 70256,
+  "sha256": "317c0e0125623833e2bd5e6c9b3a77c7"
+ },
+ {
+  "path": "files/install_name_tool",
+  "size": 171184,
+  "sha256": "3cbac68626828a00ac88568dcba28d73"
+ },
+ {
+  "path": "files/ldid",
+  "size": 2351280,
+  "sha256": "e31d728372d1d5150fda3b577730616a"
+ },
+ {
+  "path": "files/libcrypto.3.dylib",
+  "size": 4134211,
+  "sha256": "06f2ca7633bf53999f7ee75498653a56"
+ },
+ {
+  "path": "files/libintl.8.dylib",
+  "size": 177411,
+  "sha256": "57bcd9e68f448be0c11ae49fb2c30e63"
+ },
+ {
+  "path": "files/libiosexec.1.dylib",
+  "size": 109603,
+  "sha256": "3d7613a8897ff815839f9d0a6c2b1204"
+ },
+ {
+  "path": "files/libxar.1.dylib",
+  "size": 174563,
+  "sha256": "ca0ed08be889a9a8e8a971e30686721d"
+ },
+ {
+  "path": "files/mkdir",
+  "size": 108784,
+  "sha256": "5a34d0940590c29f81ae435d8ed8bbae"
+ },
+ {
+  "path": "files/mv",
+  "size": 182816,
+  "sha256": "7f9aebb2396c891cb5f190e528b32f6a"
+ },
+ {
+  "path": "files/opainject",
+  "size": 154995,
+  "sha256": "02154b8d80766f154652e9a742062b22"
+ },
+ {
+  "path": "files/optool",
+  "size": 124496,
+  "sha256": "0df6b0a355fff4cba66f93a2c5e5d463"
+ },
+ {
+  "path": "files/rm",
+  "size": 126576,
+  "sha256": "e507d7f370b0fbd53f053f1537071f99"
+ },
+ {
+  "path": "files/trollstorehelper",
+  "size": 4086873,
+  "sha256": "5035dc19bbb0c522dfb161ade17ae05d"
+ },
+ {
+  "path": "meta/Info.delta.plist",
+  "size": 5740,
+  "sha256": "0b05b01f7c450ce4e96924bc111c8afd"
+ },
+ {
+  "path": "meta/all_defined_symbols.txt",
+  "size": 10950646,
+  "sha256": "b8c7fdcb54b7ce0b1d61c3b77555b787"
+ },
+ {
+  "path": "meta/manifest.json",
+  "size": 6504,
+  "sha256": "363d6e5f6f8379054001f3d72548dd2a"
+ },
+ {
+  "path": "meta/mod.entitlements.plist",
+  "size": 3477,
+  "sha256": "88db3ce9f6c71c014f764d655a243f62"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/AgentWidgetExtension",
+  "size": 689712,
+  "sha256": "2fa746483869547aca28ab098012de37"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/Info.plist",
+  "size": 900,
+  "sha256": "9a09b46106c6f9ce952d9a0ef803a7ac"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/Metadata.appintents/extract.actionsdata",
+  "size": 1556,
+  "sha256": "ddc5a85af1a5665bab9fd9c14a4bd125"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/Metadata.appintents/version.json",
+  "size": 52,
+  "sha256": "6c610c2d346f595bd7c5a8513a62e02f"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/de.lproj/Localizable.strings",
+  "size": 279260,
+  "sha256": "e88f4e2a612499693662960090ac8efe"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/en.lproj/Localizable.strings",
+  "size": 130497,
+  "sha256": "14b7a00292f3af4485c48556f674eb98"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/es.lproj/Localizable.strings",
+  "size": 281916,
+  "sha256": "c71258a74a47d29a05251c2da9ca3dc5"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/fil.lproj/Localizable.strings",
+  "size": 225761,
+  "sha256": "09effc370a0aea27ba0a9e7ad6e7e9c7"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/fr.lproj/Localizable.strings",
+  "size": 294856,
+  "sha256": "5e3ccf06b3dddb8e45df64e3035499f2"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/hr.lproj/Localizable.strings",
+  "size": 289370,
+  "sha256": "87ef1c46ff54c20d8c14a635bf38cbd9"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/id.lproj/Localizable.strings",
+  "size": 219741,
+  "sha256": "d96e7e0659fa663db669964e456dfa65"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/ja.lproj/Localizable.strings",
+  "size": 216286,
+  "sha256": "b49d033988d8d04cd9ef0e12f33a739a"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/ko.lproj/Localizable.strings",
+  "size": 209145,
+  "sha256": "d604c9867ac93ad869e47df3d65af828"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/ms.lproj/Localizable.strings",
+  "size": 220707,
+  "sha256": "bd124f1c1d7a4d651ed4756c91eda5cc"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/pl.lproj/Localizable.strings",
+  "size": 272814,
+  "sha256": "d3f2cef3bcc72c7791be2b03f11ae29d"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/pt-BR.lproj/Localizable.strings",
+  "size": 269852,
+  "sha256": "451425e16e83a07d73117c571a2df9bc"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/ro.lproj/Localizable.strings",
+  "size": 281795,
+  "sha256": "628549596d9cba0b1ce5c1df0a86f166"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/ru.lproj/Localizable.strings",
+  "size": 288344,
+  "sha256": "9ef2523cb7164f5af1b9c76d7b359295"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/th.lproj/Localizable.strings",
+  "size": 257528,
+  "sha256": "5f047df3943b65b3a638b41bd3f253fa"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/tr.lproj/Localizable.strings",
+  "size": 273893,
+  "sha256": "2402c7dd49ccff87c4c8ea108a67852e"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/zh-Hans.lproj/Localizable.strings",
+  "size": 201341,
+  "sha256": "37cd6312d9acdce2fe30a657ea4b5930"
+ },
+ {
+  "path": "plugins/AgentWidgetExtension.appex/zh-Hant.lproj/Localizable.strings",
+  "size": 195887,
+  "sha256": "ecf7e070c3392dfebb7b47f6cc24f876"
+ },
+ {
+  "path": "rootfs/added_files.txt",
+  "size": 179940,
+  "sha256": "c6db0a52d2006ad1c763eea19b4f1e8c"
+ },
+ {
+  "path": "rootfs/world.txt",
+  "size": 164,
+  "sha256": "dd4335b7d3de380af7e76944c0a3aec0"
+ },
+ {
+  "path": "src/FuckDynamicInjector.m",
+  "size": 14350,
+  "sha256": "396bd6a7ebdc754118bc4578d8e7ac01"
+ },
+ {
+  "path": "src/HostAccess_and_Hook.md",
+  "size": 6603,
+  "sha256": "0ded1f88587fa0a7fe2657ef78f2c937"
+ }
+]
