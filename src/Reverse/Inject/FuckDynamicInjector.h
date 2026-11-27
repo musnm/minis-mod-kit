@@ -47,12 +47,15 @@ typedef NS_ENUM(int, FuckInjectStatus) {
 void FuckLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 void FuckWriteInjectResult(NSString *bundleID, BOOL ok, NSString *detail);
 NSString *FuckResourcePath(NSString *relative);
-void *FuckLoadLibJailbreak(void);
+void *_Nullable FuckLoadLibJailbreak(void);
 int FuckTryElevateToRoot(void);
-NSString *FuckScanJailbreakRoot(void);
-NSString *FuckCanonicalExecutablePath(NSString *path);
-NSString *FuckExecPathByScanningBundles(NSString *bundleID);
-pid_t FuckFindPIDByExecPath(NSString *execPath);
+
+/// 以下三个都可能返回 nil，Swift 侧按 Optional 使用
+NSString *_Nullable FuckScanJailbreakRoot(void);
+NSString *_Nullable FuckCanonicalExecutablePath(NSString *_Nullable path);
+NSString *_Nullable FuckExecPathByScanningBundles(NSString *bundleID);
+
+pid_t FuckFindPIDByExecPath(NSString *_Nullable execPath);
 pid_t FuckFindPIDForBundleID(NSString *bundleID);
 pid_t FuckProxyForBundleID(NSString *bundleID);
 
