@@ -5,8 +5,8 @@
 //  Hook 配置模型 + __DATA,__fuckeng_hk 写入 + 预检路由。
 //  对应魔改版：HookConfigBuilder / HookChatRouter / AIChatViewModel+HookTools
 //  证据（字符串原文）：
-//    hookType 合法值: logMethod | returnConstant | blockMethod | modifyProperty |
-//                     flexOverride | methodSwizzle
+//    hookType: logMethod | returnConstant | blockMethod | modifyProperty |
+//              flexOverride | methodSwizzle
 //    "Error: 'hooks' is required. Pass a JSON array of hook objects"
 //    "Error: 'hooks' is empty. Provide at least one hook"
 //    "Error: 'hooks' is not a valid hook array: …"
@@ -14,6 +14,8 @@
 //    "… has unknown hookType '…'. Valid values: …"
 //    "Error: invalid JSON arguments for hook_compile"
 //    "__DATA,__fuckeng_hk section … 64KB"
+//
+//  签名走 Support/POSIXRunner（iOS 无 Foundation.Process）。
 //
 //  GPL-3.0
 //
@@ -185,8 +187,6 @@ public enum MachOEditor {
                 guard cmdsize >= 8, cursor + cmdsize <= commandsEnd else { break }
 
                 if cmd == 0x19 {   // LC_SEGMENT_64
-                    let segName = String(bytes: raw[cursor + 8 ..< cursor + 24], encoding: .utf8)?
-                        .trimmingCharacters(in: .controlCharacters) ?? ""
                     let nsects = Int(raw.load(fromByteOffset: cursor + 64, as: UInt32.self))
                     var section = cursor + 72
                     for _ in 0..<nsects {
@@ -204,7 +204,6 @@ public enum MachOEditor {
                         }
                         section += 80
                     }
-                    _ = segName
                 }
                 cursor += cmdsize
             }
@@ -280,13 +279,13 @@ public enum HookConfigBuilder {
         return candidates.first { fm.isExecutableFile(atPath: $0) }
     }
 
+    /// 没 ldid 就跳过，交给 TrollStore / 上层签名
     static func sign(_ url: URL) throws {
-        guard let ldid = findLdid() else { return }   // 没 ldid 就交给调用方用 TrollStore 签
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: ldid)
-        process.arguments = ["-S", url.path]
-        try process.run()
-        process.waitUntilExit()
+        guard let ldid = findLdid() else { return }
+        let result = try POSIX.run([ldid, "-S", url.path], timeout: 60)
+        if result.code != 0 {
+            throw ToolError("ldid 签名失败：\(result.combined)")
+        }
     }
 
     public static func deepLink(bundleID: String) -> String {
