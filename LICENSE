@@ -1,0 +1,18 @@
+GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
+
+本仓库是从 OpenMinis/OpenMinis（GPL-3.0）衍生的逆向与重写成果：
+  - `docs/` 的差异分析基于对两份 IPA 的静态分析
+  - `src/Reverse/` 的代码按二进制符号签名、字符串常量与反编译行为重写
+  - 上游原始代码版权归 OpenMinis 作者所有
+
+因此本仓库整体按 GPL-3.0 分发。完整许可证文本见：
+  https://www.gnu.org/licenses/gpl-3.0.txt
+
+SPDX-License-Identifier: GPL-3.0-only
+
+---
+
+本仓库不含任何上游源码副本，也不分发第三方二进制（opainject / ldid / ct_bypass /
+trollstorehelper / CydiaSubstrate 等）。`kit/` 目录被 .gitignore 排除，需使用者自行从
+其持有的 IPA 中提取。这些组件的许可证由各自作者决定。
