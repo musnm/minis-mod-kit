@@ -1,0 +1,55 @@
+name: import-kit
+
+# 把逆向产物里的二进制（kit/files + kit/plugins）导入仓库。
+# 触发：本文件变更时自动跑一次；也可手动 workflow_dispatch。
+# 用法：把下面的 KIT_URL 换成你上传的压缩包地址即可。
+on:
+  push:
+    paths:
+      - '.github/workflows/import-kit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download kit archive
+        env:
+          KIT_URL: https://tmpfiles.org/dl/w3Arv5hDz3oy/modkit.zip
+        run: |
+          set -e
+          curl -L --retry 3 -A "Mozilla/5.0" -o kit.zip "$KIT_URL"
+          ls -l kit.zip
+          if ! file kit.zip | grep -qi zip; then
+            echo "::error::下载到的不是 zip，可能链接已过期"
+            head -c 200 kit.zip; exit 1
+          fi
+
+      - name: Extract and stage
+        run: |
+          set -e
+          unzip -q kit.zip
+          mkdir -p kit
+          if [ -d modkit/files ];  then cp -R modkit/files  kit/files;  fi
+          if [ -d modkit/plugins ]; then cp -R modkit/plugins kit/plugins; fi
+          if [ -f modkit/meta/manifest.json ]; then cp modkit/meta/manifest.json kit/manifest.json; fi
+          find kit -type f | sort | head -80
+          du -sh kit
+
+      - name: Commit
+        run: |
+          set -e
+          git config user.name  "kit-importer"
+          git config user.email "actions@users.noreply.github.com"
+          git add -f kit
+          if git diff --cached --quiet; then
+            echo "没有变化"
+          else
+            git commit -m "chore: import AzTuT mod binaries (kit/)"
+            git push
+          fi
