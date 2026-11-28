@@ -1,14 +1,11 @@
 name: build
 
-# 在 macOS 上编出集成版 Minis（上游最新 main + 本仓库 14 个功能）。
+# 默认不自动跑（改成只能手动触发）。想编的时候到 Actions 页面点 "Run workflow"，
+# 或者把下面 workflow_dispatch 之外的触发条件取消注释。
+#
 # 上游 native 依赖不随仓库分发，必须先编：LAME → FFmpeg → iSH → rootfs → rclone。
 # 每个依赖单独一个 step，失败时自动把该脚本日志尾部提交进 build-report.md。
 on:
-  push:
-    paths:
-      - 'build/**'
-      - 'deps-steps/**'
-      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
