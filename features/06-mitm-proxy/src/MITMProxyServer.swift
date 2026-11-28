@@ -2,15 +2,11 @@
 //  MITMProxyServer.swift
 //  features/06-mitm-proxy
 //
-//  真正的代理监听器。上一版只有模型层（抓包结构/规则/解析器），没有网络收发。
-//  这里用 Network.framework 实现：
+//  真正的代理监听器（上一版只有模型层，没有网络收发）。
 //    - NWListener 监听 127.0.0.1:port
-//    - 明文 HTTP：直接解析、应用规则、转发
-//    - HTTPS：处理 CONNECT 隧道，按需用 CA 签的叶证书做 TLS 终止（MITM）
+//    - 明文 HTTP：解析、应用规则、转发
+//    - HTTPS：CONNECT 隧道；CA 能签发叶证书时做 TLS 终止（MITM），否则纯隧道
 //    - 每条流量写入 CaptureStore
-//
-//  TLS 终止需要 SecIdentity（由 CertificateAuthority 提供）。没有 CA 时自动降级为
-//  纯隧道（只记录 CONNECT 目标，不解密内容）。
 //
 //  GPL-3.0
 //
@@ -28,18 +24,13 @@ public final class MITMProxyServer {
         case failed(String)
     }
 
-    // MARK: 配置
-
     public struct Options: Sendable {
         public var port: UInt16 = 8888
-        public var bindToLoopbackOnly = true
+        public var loopbackOnly = true
         public var interceptionEnabled = true
-        public var maxBodyBytes = 4 * 1024 * 1024
-        public var connectTimeout: TimeInterval = 20
+        public var maxHeadBytes = 256 * 1024
         public init() {}
     }
-
-    // MARK: 对外
 
     public private(set) var state: State = .stopped {
         didSet { stateHandler?(state) }
@@ -57,37 +48,33 @@ public final class MITMProxyServer {
     private var _rules: [ProxyRule] = []
     private var options = Options()
     private var ca: CertificateAuthority?
-    private var identityCache: [String: SecIdentity] = [:]
 
     public init() {}
 
     // MARK: 启停
 
-    public func start(options: Options = Options(),
-                      ca: CertificateAuthority? = nil) throws {
+    public func start(options: Options = Options(), ca: CertificateAuthority? = nil) throws {
         stop()
         self.options = options
         self.ca = ca
 
-        let params = NWParameters.tcp
+        let tcp = NWProtocolTCP.Options()
+        tcp.connectionTimeout = 15
+        let params = NWParameters(tls: nil, tcp: tcp)
         params.allowLocalEndpointReuse = true
-        if options.bindToLoopbackOnly {
-            params.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1",
-                                                             port: NWEndpoint.Port(rawValue: options.port)!)
-        }
-        params.acceptLocalOnly = options.bindToLoopbackOnly
+        params.acceptLocalOnly = options.loopbackOnly
 
-        let listener = try NWListener(using: params,
-                                      on: NWEndpoint.Port(rawValue: options.port)!)
+        guard let port = NWEndpoint.Port(rawValue: options.port) else {
+            throw ProxyError.portInUse(options.port)
+        }
+        let listener = try NWListener(using: params, on: port)
+
         listener.stateUpdateHandler = { [weak self] newState in
             guard let self else { return }
             switch newState {
             case .ready:
-                let port = listener.port?.rawValue ?? options.port
-                self.state = .running(port: port)
-                CaptureStore.shared.append(.init(host: "proxy", method: "START",
-                                                 path: "127.0.0.1:\(port)",
-                                                 requestHeaders: [:], requestBody: nil))
+                let actual = listener.port?.rawValue ?? options.port
+                self.state = .running(port: actual)
             case .failed(let error):
                 self.state = .failed(error.localizedDescription)
             case .cancelled:
@@ -107,39 +94,31 @@ public final class MITMProxyServer {
     public func stop() {
         listener?.cancel()
         listener = nil
-        lock.withLock { identityCache.removeAll() }
         if case .stopped = state {} else { state = .stopped }
     }
 
-    // MARK: 连接处理
+    // MARK: 连接
 
     private func accept(_ connection: NWConnection) {
         connection.start(queue: queue)
-        receiveRequestHead(connection, buffer: Data())
+        readHead(connection, buffer: Data())
     }
 
-    /// 读到 \r\n\r\n 为止
-    private func receiveRequestHead(_ connection: NWConnection, buffer: Data) {
+    private func readHead(_ connection: NWConnection, buffer: Data) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
             guard let self else { connection.cancel(); return }
-            if let error {
-                CaptureStore.shared.append(.init(host: "proxy", method: "ERR",
-                                                 path: error.localizedDescription,
-                                                 requestHeaders: [:], requestBody: nil))
-                connection.cancel(); return
-            }
+            if error != nil { connection.cancel(); return }
+
             var accumulated = buffer
             if let data { accumulated.append(data) }
 
-            guard accumulated.range(of: Data("\r\n\r\n".utf8)) != nil else {
-                if isComplete || accumulated.count > 256 * 1024 {
-                    connection.cancel()
-                } else {
-                    self.receiveRequestHead(connection, buffer: accumulated)
-                }
-                return
+            if accumulated.range(of: Data("\r\n\r\n".utf8)) != nil {
+                self.route(accumulated, connection: connection)
+            } else if isComplete || accumulated.count > self.options.maxHeadBytes {
+                connection.cancel()
+            } else {
+                self.readHead(connection, buffer: accumulated)
             }
-            self.route(accumulated, connection: connection)
         }
     }
 
@@ -148,7 +127,6 @@ public final class MITMProxyServer {
             respond(connection, status: 400, body: "Bad Request")
             return
         }
-
         if request.isConnect {
             handleConnect(request, connection: connection)
         } else {
@@ -156,145 +134,165 @@ public final class MITMProxyServer {
         }
     }
 
-    // MARK: HTTPS 隧道 / MITM
+    // MARK: 明文 HTTP
 
-    private func handleConnect(_ request: HTTPMessageParser.Request, connection: NWConnection) {
-        let target = "\(request.host):\(request.path.isEmpty ? "443" : request.path)"
-        let record = CapturedExchange(host: request.host, method: "CONNECT",
-                                      path: target, requestHeaders: request.headers,
-                                      requestBody: nil)
-        Task { await CaptureStore.shared.append(record) }
-
-        guard options.interceptionEnabled, let ca, let identity = identity(for: request.host, ca: ca) else {
-            // 降级：纯隧道
-            openTunnel(host: request.host, port: UInt16(request.path) ?? 443, client: connection)
-            return
-        }
-
-        // 告诉客户端隧道建立
-        respond(connection, status: 200, body: "", extraHeaders: ["Connection": "keep-alive"])
-
-        // 在既有连接上升级为 TLS 服务端
-        let tls = NWProtocolTLS.Options()
-        sec_protocol_options_set_local_identity(tls.securityProtocolOptions, sec_identity_create(identity)!)
-        sec_protocol_options_set_min_tls_protocol_version(tls.securityProtocolOptions, .TLSv12)
-
-        let params = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
-        let inner = NWConnection(to: .hostPort(host: NWEndpoint.Host(request.host),
-                                               port: NWEndpoint.Port(rawValue: 443)!),
-                                 using: params)
-        inner.stateUpdateHandler = { [weak self] state in
-            guard let self else { return }
-            switch state {
-            case .ready:
-                self.pump(client: connection, upstream: inner,
-                          host: request.host, intercepted: true)
-            case .failed(let error):
-                Task {
-                    await CaptureStore.shared.append(.init(host: request.host, method: "TLS-ERR",
-                                                           path: error.localizedDescription,
-                                                           requestHeaders: [:], requestBody: nil))
-                }
-                connection.cancel()
+    private func handlePlainHTTP(_ request: HTTPMessageParser.Request, raw: Data,
+                                 connection: NWConnection) {
+        // 规则：block / mock 直接在本地应答
+        if let rule = rules.first(where: { $0.matches(host: request.host, path: request.path) }) {
+            switch rule.action {
+            case .block:
+                respond(connection, status: 403, body: "Blocked by rule")
+                record(request, status: 403)
+                return
+            case .mock:
+                let body = rule.value ?? ""
+                respond(connection, status: 200, body: body)
+                record(request, status: 200)
+                return
             default:
                 break
             }
         }
-        inner.start(queue: queue)
-    }
 
-    private func openTunnel(host: String, port: UInt16, client: NWConnection) {
-        let upstream = NWConnection(to: .hostPort(host: NWEndpoint.Host(host),
-                                                  port: NWEndpoint.Port(rawValue: port)!),
-                                    using: .tcp)
+        var payload = raw
+        if let rule = rules.first(where: { $0.matches(host: request.host, path: request.path) }),
+           rule.action == .setHeader, let key = rule.key, let value = rule.value {
+            var headers = request.headers
+            headers[key.lowercased()] = value
+            payload = rebuild(request, headers: headers, body: request.body)
+        }
+
+        let port = UInt16(request.headers["x-forwarded-port"] ?? "80") ?? 80
+        let upstream = NWConnection(
+            to: .hostPort(host: NWEndpoint.Host(request.host),
+                          port: NWEndpoint.Port(rawValue: port) ?? 80),
+            using: .tcp)
+
         upstream.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
             switch state {
             case .ready:
-                self.respond(client, status: 200, body: "", extraHeaders: ["Connection": "keep-alive"])
-                self.pump(client: client, upstream: upstream, host: host, intercepted: false)
+                upstream.send(content: payload, completion: .contentProcessed { error in
+                    if error != nil { connection.cancel(); upstream.cancel(); return }
+                    self.pump(from: upstream, to: connection, host: request.host,
+                              isRequest: false, path: request.path)
+                })
+                self.pump(from: connection, to: upstream, host: request.host,
+                          isRequest: true, path: request.path)
             case .failed:
-                client.cancel()
+                self.respond(connection, status: 502, body: "Bad Gateway")
+                self.record(request, status: 502)
             default:
                 break
             }
         }
         upstream.start(queue: queue)
+        record(request, status: nil)
     }
 
-    /// 双向转发；intercepted 时对上行做规则改写
-    private func pump(client: NWConnection, upstream: NWConnection,
-                      host: String, intercepted: Bool) {
-        forward(from: client, to: upstream, host: host, isRequest: true, intercepted: intercepted)
-        forward(from: upstream, to: client, host: host, isRequest: false, intercepted: intercepted)
+    // MARK: HTTPS
+
+    private func handleConnect(_ request: HTTPMessageParser.Request, connection: NWConnection) {
+        let port = UInt16(request.path) ?? 443
+        record(request, status: 200)
+
+        // 尝试拿叶证书做 MITM
+        var identity: SecIdentity?
+        if options.interceptionEnabled, let ca {
+            identity = try? ca.identity(for: request.host)
+        }
+
+        guard let identity else {
+            // 纯隧道
+            let upstream = NWConnection(
+                to: .hostPort(host: NWEndpoint.Host(request.host),
+                              port: NWEndpoint.Port(rawValue: port) ?? 443),
+                using: .tcp)
+            upstream.stateUpdateHandler = { [weak self] state in
+                guard let self else { return }
+                if case .ready = state {
+                    self.respond(connection, status: 200, body: "",
+                                 extra: ["Connection": "keep-alive"])
+                    self.pump(from: connection, to: upstream, host: request.host,
+                              isRequest: true, path: "/")
+                    self.pump(from: upstream, to: connection, host: request.host,
+                              isRequest: false, path: "/")
+                } else if case .failed = state {
+                    connection.cancel()
+                }
+            }
+            upstream.start(queue: queue)
+            return
+        }
+
+        // TLS 终止：先回 200，再把客户端连接升级成 TLS 服务端
+        respond(connection, status: 200, body: "", extra: ["Connection": "keep-alive"])
+
+        let tlsOptions = NWProtocolTLS.Options()
+        if let secIdentity = sec_identity_create(identity) {
+            sec_protocol_options_set_local_identity(tlsOptions.securityProtocolOptions, secIdentity)
+        }
+        sec_protocol_options_set_min_tls_protocol_version(tlsOptions.securityProtocolOptions, .TLSv12)
+
+        let params = NWParameters(tls: tlsOptions, tcp: NWProtocolTCP.Options())
+        let secure = NWConnection(to: .hostPort(host: NWEndpoint.Host(request.host),
+                                                port: NWEndpoint.Port(rawValue: port) ?? 443),
+                                  using: params)
+        secure.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
+            if case .ready = state {
+                self.pump(from: connection, to: secure, host: request.host,
+                          isRequest: true, path: "/")
+                self.pump(from: secure, to: connection, host: request.host,
+                          isRequest: false, path: "/")
+            } else if case .failed = state {
+                connection.cancel()
+            }
+        }
+        secure.start(queue: queue)
     }
 
-    private func forward(from source: NWConnection, to destination: NWConnection,
-                         host: String, isRequest: Bool, intercepted: Bool) {
+    // MARK: 双向转发
+
+    private func pump(from source: NWConnection, to destination: NWConnection,
+                      host: String, isRequest: Bool, path: String) {
         source.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { [weak self] data, _, isComplete, error in
             guard let self else { return }
-            if let error {
-                _ = error
-                source.cancel(); destination.cancel(); return
-            }
+            if error != nil { source.cancel(); destination.cancel(); return }
+
             guard let data, !data.isEmpty else {
-                if isComplete { destination.send(content: nil, contentContext: .finalMessage,
-                                                 isComplete: true, completion: .idempotent) }
-                self.forward(from: source, to: destination, host: host,
-                             isRequest: isRequest, intercepted: intercepted)
+                if isComplete {
+                    destination.send(content: nil, contentContext: .finalMessage,
+                                     isComplete: true, completion: .idempotent)
+                } else {
+                    self.pump(from: source, to: destination, host: host,
+                              isRequest: isRequest, path: path)
+                }
                 return
             }
 
             var payload = data
-            if intercepted, isRequest {
-                payload = self.applyRequestRules(payload, host: host)
-            } else if intercepted, !isRequest {
-                payload = self.applyResponseRules(payload, host: host)
+            if !isRequest, let rule = self.rules.first(where: {
+                $0.action == .rewriteBody && $0.matches(host: host, path: path)
+            }), let search = rule.search, let replacement = rule.replacement,
+               let text = String(data: data, encoding: .utf8) {
+                payload = Data(text.replacingOccurrences(of: search, with: replacement).utf8)
             }
 
             destination.send(content: payload, completion: .contentProcessed { sendError in
                 if sendError != nil { source.cancel(); destination.cancel(); return }
-                self.forward(from: source, to: destination, host: host,
-                             isRequest: isRequest, intercepted: intercepted)
+                self.pump(from: source, to: destination, host: host,
+                          isRequest: isRequest, path: path)
             })
         }
     }
 
-    // MARK: 规则
+    // MARK: 辅助
 
-    private func applyRequestRules(_ data: Data, host: String) -> Data {
-        guard let request = try? HTTPMessageParser.parseRequest(data) else { return data }
-        guard let rule = rules.first(where: { $0.matches(host: host, path: request.path) }) else {
-            return data
-        }
-
-        switch rule.action {
-        case .setHeader:
-            guard let key = rule.key, let value = rule.value else { return data }
-            var headers = request.headers
-            headers[key.lowercased()] = value
-            return rebuild(head: request, headers: headers, body: request.body)
-        case .mock, .block, .rewriteBody:
-            return data
-        }
-    }
-
-    private func applyResponseRules(_ data: Data, host: String) -> Data {
-        guard let rule = rules.first(where: { $0.matches(host: host, path: "/") }) else { return data }
-        switch rule.action {
-        case .rewriteBody:
-            guard let search = rule.search, let replacement = rule.replacement else { return data }
-            guard let text = String(data: data, encoding: .utf8) else { return data }
-            return Data(text.replacingOccurrences(of: search, with: replacement).utf8)
-        default:
-            return data
-        }
-    }
-
-    private func rebuild(head: HTTPMessageParser.Request,
-                         headers: [String: String],
-                         body: Data?) -> Data {
-        var text = "\(head.method) \(head.path) HTTP/1.1\r\n"
+    private func rebuild(_ request: HTTPMessageParser.Request,
+                         headers: [String: String], body: Data?) -> Data {
+        var text = "\(request.method) \(request.path) HTTP/1.1\r\n"
         for (k, v) in headers.sorted(by: { $0.key < $1.key }) {
             text += "\(k): \(v)\r\n"
         }
@@ -304,15 +302,13 @@ public final class MITMProxyServer {
         return out
     }
 
-    // MARK: 响应
-
     private func respond(_ connection: NWConnection, status: Int, body: String,
-                         extraHeaders: [String: String] = [:]) {
+                         extra: [String: String] = [:]) {
         let reason = [200: "OK", 400: "Bad Request", 403: "Forbidden", 502: "Bad Gateway"][status] ?? "OK"
         var head = "HTTP/1.1 \(status) \(reason)\r\n"
         head += "Content-Type: text/plain; charset=utf-8\r\n"
         head += "Content-Length: \(body.utf8.count)\r\n"
-        for (k, v) in extraHeaders { head += "\(k): \(v)\r\n" }
+        for (k, v) in extra { head += "\(k): \(v)\r\n" }
         head += "\r\n"
 
         var payload = Data(head.utf8)
@@ -322,17 +318,10 @@ public final class MITMProxyServer {
         })
     }
 
-    // MARK: CA
-
-    private func identity(for host: String, ca: CertificateAuthority) -> SecIdentity? {
-        if let cached = lock.withLock({ identityCache[host] }) { return cached }
-        guard let chain = try? ca.certificateChain(for: host), let leaf = chain.first else { return nil }
-        guard let cert = SecCertificateCreateWithData(nil, leaf as CFData) else { return nil }
-
-        // 从证书里取私钥需要 CA 提供 SecIdentity；这里退化为只返回证书的情况不做拦截
-        let keys: [CFString] = [kSecImportItemIdentity as CFString]
-        _ = keys
-        _ = cert
-        return nil
+    private func record(_ request: HTTPMessageParser.Request, status: Int?) {
+        let exchange = CapturedExchange(host: request.host, method: request.method,
+                                        path: request.path, requestHeaders: request.headers,
+                                        requestBody: request.body, statusCode: status)
+        Task { await CaptureStore.shared.append(exchange) }
     }
 }
