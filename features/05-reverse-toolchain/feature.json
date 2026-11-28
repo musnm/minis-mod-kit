@@ -1,0 +1,26 @@
+{
+  "id": "05-reverse-toolchain",
+  "title": "逆向工具链",
+  "summary": "r2_execute / binutils_query / file_query 三个工具 + rootfs 里的 radare2/llvm19/capstone/python3。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [
+    "binutils",
+    "llvm19",
+    "radare2=5.9.8-r0",
+    "capstone",
+    "py3-capstone",
+    "python3",
+    "file",
+    "sqlite",
+    "zlib",
+    "libstdc++"
+  ],
+  "sources": [
+    "src/ReverseTools.swift"
+  ],
+  "entitlements": null,
+  "plist": {},
+  "verify": "ReverseToolchain.probe() 返回 r2 版本 + \"r2ghidra 已加载\"。"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "11-live-activity",
+  "title": "实时活动扩展",
+  "summary": "灵动岛 / 锁屏 Live Activity：AgentLiveActivityWidget、CompactTrailingView、AudioTogglePill。",
+  "requires": [],
+  "binaries": [],
+  "appex": [
+    "AgentWidgetExtension.appex"
+  ],
+  "apk": [],
+  "sources": [],
+  "entitlements": null,
+  "plist": {},
+  "verify": "锁屏出现会话进度；点 AudioTogglePill 能暂停语音播报。"
+}

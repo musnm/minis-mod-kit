@@ -1,0 +1,24 @@
+{
+  "id": "03-host-access",
+  "title": "宿主文件访问",
+  "summary": "host_file 的 8 个 action + host_access 挂载审批：列 App、进容器、读、写、删、搜、投递。",
+  "requires": [],
+  "binaries": [
+    "cat",
+    "chown",
+    "cp",
+    "mkdir",
+    "mv",
+    "rm"
+  ],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/HostAccessCore.swift",
+    "src/HostFileAccess.swift",
+    "src/HostAccessTools.swift"
+  ],
+  "entitlements": "entitlements.plist",
+  "plist": {},
+  "verify": "host_file {\"action\":\"ls\",\"path\":\"/var/mobile\"} 返回目录，不报\"宿主访问已被关闭\"。"
+}

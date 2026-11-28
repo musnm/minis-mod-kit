@@ -1,3 +1,7 @@
+> **结构变更**：代码已按功能拆到 `features/<编号>/src/`，二进制在 `shared/bin/`。
+> 本文出现的 `src/Reverse/…` 是旧路径，对应关系见各 `features/*/feature.json` 的 `sources` 字段。
+> 按功能安装用 `python3 toolchain/apply.py --features 03`。
+
 # 02 · 移植指南
 
 两条路：**A 源码重编**（功能级，推荐）／**B 二进制打增量**（文件级，快）。

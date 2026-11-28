@@ -1,0 +1,13 @@
+{
+  "id": "09-relay-quota",
+  "title": "中转站与额度",
+  "summary": "多中转站账号、余额/用量统计、自定义 User-Agent、证书固定。仅客户端侧（无服务端）。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [],
+  "sources": [],
+  "entitlements": null,
+  "plist": {},
+  "verify": "设置页出现「中转站」入口，能保存地址与账号。"
+}

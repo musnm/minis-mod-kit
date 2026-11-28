@@ -258,7 +258,7 @@ public enum HookConfigBuilder {
             bundle.appendingPathComponent("\(templateName).dylib"),
             "\(outputDirectory)/\(templateName).dylib",
         ]
-        if let root = HostAccessManager.shared.jailbreakRoot {
+        if let root = JailbreakRoot.resolve() {
             candidates.append("\((root as NSString).appendingPathComponent("usr/lib/\(templateName).dylib"))")
         }
         for path in candidates where fm.fileExists(atPath: path) {
@@ -271,7 +271,7 @@ public enum HookConfigBuilder {
         let fm = FileManager.default
         let bundle = Bundle.main.bundlePath as NSString
         var candidates = [bundle.appendingPathComponent("ldid")]
-        if let root = HostAccessManager.shared.jailbreakRoot {
+        if let root = JailbreakRoot.resolve() {
             candidates.append("\((root as NSString).appendingPathComponent("usr/bin/ldid"))")
         }
         candidates.append("/var/jb/usr/bin/ldid")

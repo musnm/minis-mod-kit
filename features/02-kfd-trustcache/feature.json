@@ -1,0 +1,17 @@
+{
+  "id": "02-kfd-trustcache",
+  "title": "kfd 免越狱信任缓存",
+  "summary": "用 LANDA/MEOW 拿内核读写，把目标 dylib 的 cdhash 写进 pmap_image4_trust_caches，绕过签名校验。",
+  "requires": [
+    "01-dynamic-injector"
+  ],
+  "binaries": [
+    "FuckKfdHelper"
+  ],
+  "appex": [],
+  "apk": [],
+  "sources": [],
+  "entitlements": "entitlements.plist",
+  "plist": {},
+  "verify": "FuckKfdHelper <cdhash_hex> 输出 \"Trust cache: ... result=0\"。"
+}

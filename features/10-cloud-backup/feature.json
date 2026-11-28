@@ -1,0 +1,15 @@
+{
+  "id": "10-cloud-backup",
+  "title": "云备份（rclone）",
+  "summary": "S3 / WebDAV / SFTP / FTP / Azure / OneDrive 备份目标。魔改版把 rclone 编成 Go 静态库；这里用 rclone 命令行替代，不链 2.7MB Go 代码。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [
+    "rclone"
+  ],
+  "sources": [],
+  "entitlements": null,
+  "plist": {},
+  "verify": "rclone lsd remote: 能列出远端目录。"
+}

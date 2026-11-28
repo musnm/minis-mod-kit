@@ -1,0 +1,20 @@
+{
+  "id": "01-dynamic-injector",
+  "title": "动态注入器",
+  "summary": "把 dylib 注入别的 App：opainject + root 自举 + libjailbreak 提权 + PID 定位/拉起。",
+  "requires": [],
+  "binaries": [
+    "opainject",
+    "FuckInjectRunner"
+  ],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/FuckDynamicInjector.h",
+    "src/FuckDynamicInjector.m",
+    "src/DynamicInjector.swift"
+  ],
+  "entitlements": "entitlements.plist",
+  "plist": {},
+  "verify": "DynamicInjector.probe() 里 jailbreakRoot / hasOpainject 为真；注入日志 inject_debug.log 出现 opainject rc=0。"
+}

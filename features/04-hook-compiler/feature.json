@@ -1,0 +1,27 @@
+{
+  "id": "04-hook-compiler",
+  "title": "Hook 编译器",
+  "summary": "填类名/方法名，生成带 JSON 配置的 dylib（写入 __DATA,__fuckeng_hk 64KB），ldid 签名后可直接注入。",
+  "requires": [
+    "01-dynamic-injector"
+  ],
+  "binaries": [
+    "ldid",
+    "CydiaSubstrate.framework.zip",
+    "libcrypto.3.dylib",
+    "libintl.8.dylib",
+    "libiosexec.1.dylib",
+    "libxar.1.dylib"
+  ],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/HookKit.swift",
+    "src/Engine/FuckEngine.m",
+    "src/Engine/FuckEngineStub.m",
+    "src/Engine/build.sh"
+  ],
+  "entitlements": null,
+  "plist": {},
+  "verify": "HookConfigBuilder.build(hooks:) 产出 /var/mobile/Documents/DynamicLibraries/*.dylib，llvm-objdump --macho -h 能看到 __fuckeng_hk。"
+}

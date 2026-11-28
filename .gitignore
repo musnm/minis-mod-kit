@@ -1,23 +1,10 @@
-# 二进制与提取物不入库
-kit/
-*.ipa
-*.dylib
-*.appex
-*.deb
-*.zip
-!scripts/*.py
-
-# 逆向工作区
-decompiled/
-bin/
-rootfs/
-offloads/
-*.txt.bak
-
-# Xcode / macOS
-.DS_Store
+# 构建产物
 build/
 DerivedData/
-*.xcuserstate
 __pycache__/
-.venv/
+*.pyc
+
+# 本地临时
+*.ipa
+.DS_Store
+.DS_Store?

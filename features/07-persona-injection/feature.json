@@ -1,0 +1,15 @@
+{
+  "id": "07-persona-injection",
+  "title": "人设注入",
+  "summary": "把一段人设提示词拼到 system prompt 最前面：直接给结论、不加说教。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/PersonaInjection.swift"
+  ],
+  "entitlements": null,
+  "plist": {},
+  "verify": "PersonaInjection.inject(into:) 输出以 \"## 工作方式\" 开头。"
+}

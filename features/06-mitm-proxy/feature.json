@@ -1,0 +1,15 @@
+{
+  "id": "06-mitm-proxy",
+  "title": "HTTP/HTTPS 抓包代理",
+  "summary": "内置 CA 的中间人代理：抓包、规则改写请求/响应、流量即时生效。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/MITMProxyCore.swift"
+  ],
+  "entitlements": null,
+  "plist": {},
+  "verify": "CaptureStore.snapshot() 能拿到 CapturedExchange；规则命中后 responseBody 被替换。"
+}

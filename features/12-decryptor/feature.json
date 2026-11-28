@@ -1,0 +1,16 @@
+{
+  "id": "12-decryptor",
+  "title": "脱壳器",
+  "summary": "IOSDecryptHub：dump 目标 App 的 Mach-O，处理 cryptid，产出 *-decrypted.ipa / .zip。",
+  "requires": [],
+  "binaries": [
+    "decrypt_helper.dylib",
+    "AVCodec.dylib"
+  ],
+  "appex": [],
+  "apk": [],
+  "sources": [],
+  "entitlements": "entitlements.plist",
+  "plist": {},
+  "verify": "已装 App 目录下出现 *-decrypted.ipa，file 显示 Mach-O 且 cryptid=0。"
+}

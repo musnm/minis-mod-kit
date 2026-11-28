@@ -1,0 +1,15 @@
+{
+  "id": "08-stealth-js",
+  "title": "反检测脚本",
+  "summary": "注入内置浏览器的指纹噪声：canvas / WebGL / AudioContext / WebRTC / CDP 残留 / permissions / chrome 缺失。",
+  "requires": [],
+  "binaries": [],
+  "appex": [],
+  "apk": [],
+  "sources": [
+    "src/StealthJS.swift"
+  ],
+  "entitlements": null,
+  "plist": {},
+  "verify": "WKWebView 注入后 navigator.webdriver === false，canvas.toDataURL 两次结果不同源。"
+}
