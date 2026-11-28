@@ -1,7 +1,7 @@
 {
   "id": "03-host-access",
   "title": "宿主文件访问",
-  "summary": "host_file 的 8 个 action + host_access 挂载审批：列 App、进容器、读、写、删、搜、投递。",
+  "summary": "host_file 的 8 个 action + host_access 挂载审批：列 App、进容器、读、写、删、搜、投递。含设置页与官方签名的书签降级通道。",
   "requires": [],
   "binaries": [
     "cat",
@@ -16,9 +16,11 @@
   "sources": [
     "src/HostAccessCore.swift",
     "src/HostFileAccess.swift",
-    "src/HostAccessTools.swift"
+    "src/HostAccessTools.swift",
+    "src/HostAccessSettingsView.swift",
+    "src/HostAccessBookmarks.swift"
   ],
   "entitlements": "entitlements.plist",
   "plist": {},
-  "verify": "host_file {\"action\":\"ls\",\"path\":\"/var/mobile\"} 返回目录，不报\"宿主访问已被关闭\"。"
+  "verify": "设置页出现「宿主访问」，能逐项开关；host_file {\"action\":\"ls\",\"path\":\"/var/mobile\"} 返回目录而不是「宿主访问已被关闭」。"
 }
