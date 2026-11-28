@@ -1,21 +1,14 @@
 //
 //  MITMProxyCore.swift
-//  Reverse/Proxy
+//  features/06-mitm-proxy
 //
-//  HTTP/HTTPS 中间人代理的核心（抓包 + 改写规则）。
-//  对应魔改版：Endpoint+AIProxy / AIProxyCertificatePinning / CaptureView 的抓包部分。
-//  证据（UI 文案）："HTTP/HTTPS 中间人代理" / "HTTPS 抓包" / "启动代理" /
-//                  "可查看流量并改写请求/响应" / "规则对经过代理的流量即时生效" /
-//                  "查看 CA 证书" / "清空抓包记录"
-//
-//  说明：TLS 终止需要一张能签叶证书的 CA。证书铸造交给 CertificateAuthority 协议，
-//       默认实现只做「加载预置 CA」，真正的 X.509 签发请接 swift-certificates 或在
-//       构建期预生成叶证书。没有 CA 时代理退化为 CONNECT 隧道 + 明文 HTTP 抓包。
+//  抓包模型 / 改写规则 / CA 协议 / HTTP 解析。网络收发见 MITMProxyServer.swift。
 //
 //  GPL-3.0
 //
 
 import Foundation
+import Security
 
 // MARK: - 抓包模型
 
@@ -30,6 +23,17 @@ public struct CapturedExchange: Identifiable, Sendable {
     public var statusCode: Int?
     public var responseHeaders: [String: String] = [:]
     public var responseBody: Data?
+
+    public init(host: String, method: String, path: String,
+                requestHeaders: [String: String], requestBody: Data?,
+                statusCode: Int? = nil) {
+        self.host = host
+        self.method = method
+        self.path = path
+        self.requestHeaders = requestHeaders
+        self.requestBody = requestBody
+        self.statusCode = statusCode
+    }
 
     public var summary: String {
         "\(method) \(host)\(path) → \(statusCode.map(String.init) ?? "…")"
@@ -47,12 +51,22 @@ public struct ProxyRule: Codable, Identifiable, Sendable {
     }
 
     public var id = UUID()
-    public var pattern: String          // 匹配 host+path 的正则
+    public var pattern: String
     public var action: Action
-    public var key: String?             // setHeader 用
-    public var value: String?           // setHeader / mock 用
-    public var search: String?          // rewriteBody 用
+    public var key: String?
+    public var value: String?
+    public var search: String?
     public var replacement: String?
+
+    public init(pattern: String, action: Action, key: String? = nil,
+                value: String? = nil, search: String? = nil, replacement: String? = nil) {
+        self.pattern = pattern
+        self.action = action
+        self.key = key
+        self.value = value
+        self.search = search
+        self.replacement = replacement
+    }
 
     public func matches(host: String, path: String) -> Bool {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return false }
@@ -84,31 +98,32 @@ public actor CaptureStore {
 
 // MARK: - CA
 
+/// 证书铸造。实现方负责用根 CA 为任意 host 签叶证书，并交出可用的 SecIdentity。
 public protocol CertificateAuthority: Sendable {
-    /// 返回可用于该 host 的 leaf 证书链（DER）
+    /// 为 host 签一张叶证书（DER）
     func certificateChain(for host: String) throws -> [Data]
-    /// 供用户安装的根证书（DER）
+    /// 供用户安装/信任的根证书（DER）
     func rootCertificate() throws -> Data
+    /// 叶证书 + 私钥，供 NWProtocolTLS 使用。返回 nil 表示该 host 不做拦截。
+    func identity(for host: String) throws -> SecIdentity?
 }
 
+/// 只带一张预置根证书、不铸造叶证书的实现 —— 此时代理退化为纯隧道。
 public struct BundledCertificateAuthority: CertificateAuthority {
-    private let rootPEM: Data?
-    private let leafProvider: (@Sendable (String) throws -> [Data])?
+    private let rootDER: Data?
 
-    public init(rootPEM: Data?, leafProvider: (@Sendable (String) throws -> [Data])? = nil) {
-        self.rootPEM = rootPEM
-        self.leafProvider = leafProvider
-    }
+    public init(rootDER: Data?) { self.rootDER = rootDER }
 
     public func rootCertificate() throws -> Data {
-        guard let rootPEM else { throw ProxyError.caMissing }
-        return rootPEM
+        guard let rootDER else { throw ProxyError.caMissing }
+        return rootDER
     }
 
     public func certificateChain(for host: String) throws -> [Data] {
-        guard let leafProvider else { throw ProxyError.caMissing }
-        return try leafProvider(host)
+        throw ProxyError.caMissing
     }
+
+    public func identity(for host: String) throws -> SecIdentity? { nil }
 }
 
 // MARK: - 错误
@@ -117,32 +132,19 @@ public enum ProxyError: LocalizedError {
     case caMissing
     case notConnected
     case badRequest
+    case portInUse(UInt16)
 
     public var errorDescription: String? {
         switch self {
-        case .caMissing:  return "尚未配置 CA 证书。请先在 设置 → 代理 中生成或导入 CA。"
-        case .notConnected: return "代理未启动。"
-        case .badRequest: return "无法解析请求。"
+        case .caMissing:        return "尚未配置 CA 证书。请先在 设置 → 代理 中生成或导入 CA。"
+        case .notConnected:     return "代理未启动。"
+        case .badRequest:       return "无法解析请求。"
+        case .portInUse(let p): return "端口 \(p) 已被占用。"
         }
     }
 }
 
-// MARK: - 代理配置
-
-public struct ProxyConfiguration: Sendable {
-    public var port: UInt16 = 8888
-    public var allowsTLSInterception = true
-    public var rules: [ProxyRule] = []
-    public var rewriteEnabled = true
-
-    public init() {}
-
-    public func rule(for host: String, path: String) -> ProxyRule? {
-        rules.first { $0.matches(host: host, path: path) }
-    }
-}
-
-// MARK: - HTTP 解析（最小可用）
+// MARK: - HTTP 解析
 
 public enum HTTPMessageParser {
 
@@ -177,10 +179,16 @@ public enum HTTPMessageParser {
         }
 
         var host = headers["host"] ?? ""
-        if let url = URL(string: path), let urlHost = url.host {
+        if method == "CONNECT" {
+            // CONNECT host:port
+            let parts = path.split(separator: ":")
+            host = String(parts.first ?? "")
+            path = parts.count > 1 ? String(parts[1]) : "443"
+        } else if let url = URL(string: path), let urlHost = url.host {
             host = urlHost
             path = url.path.isEmpty ? "/" : url.path
         }
+
         let body = data.count > headerEnd.upperBound ? data[headerEnd.upperBound...] : nil
 
         return Request(method: method, path: path, headers: headers,
