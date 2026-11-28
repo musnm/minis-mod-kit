@@ -11,18 +11,20 @@ integrate.py — 把 14 个功能装进上游 OpenMinis 源码树，让它能被
   2. 打三处外科补丁（带锚点校验，找不到就报错退出）：
        a) makeAgentTools() 末尾        → tools += ReverseRegistry.toolDefinitions()
        b) switch tu.name 开头          → 7 个工具的 case
-       c) SettingsSheet 的 List        → NavigationLink 到 ReverseSettingsView
+       c) 上游设置页的 List           → NavigationLink 到 ReverseSettingsView
   3. 桥接头追加 #import "FuckDynamicInjector.h"
   4. shared/bin 拷进 src/ios/Resources/ReverseBin/
-  5. 生成 patches-report.md 记录每处补丁结果
+  5. 打印每处补丁结果
 
 退出码：0 成功；2 锚点缺失
 """
-import argparse, json, os, re, shutil, sys
+import argparse, os, re, shutil, sys
 
 MARK_TOOLS = '// [minis-mod-kit] reverse tools'
 MARK_DISPATCH = '// [minis-mod-kit] reverse dispatch'
 MARK_SETTINGS = '// [minis-mod-kit] reverse settings'
+
+OUR_DIR_NAME = 'Reverse'          # 我们自己拷贝进去的目录，搜索时要跳过
 
 
 def log(msg):
@@ -31,7 +33,6 @@ def log(msg):
 
 def copy_sources(features_root, core_root, build_root, dest):
     count = 0
-    # features/*/src
     for name in sorted(os.listdir(features_root)):
         src = os.path.join(features_root, name, 'src')
         if not os.path.isdir(src):
@@ -45,13 +46,11 @@ def copy_sources(features_root, core_root, build_root, dest):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copy2(os.path.join(root, f), target)
                 count += 1
-    # core/*
     if os.path.isdir(core_root):
         for f in sorted(os.listdir(core_root)):
             if f.endswith(('.swift', '.m', '.h')):
                 shutil.copy2(os.path.join(core_root, f), os.path.join(dest, f))
                 count += 1
-    # build/ReverseRegistry.swift + ReverseSettings.swift + ReverseBootstrap.m
     for f in ['ReverseRegistry.swift', 'ReverseSettings.swift', 'ReverseBootstrap.m']:
         src = os.path.join(build_root, f)
         if os.path.exists(src):
@@ -61,6 +60,8 @@ def copy_sources(features_root, core_root, build_root, dest):
 
 
 def patch_tools(path):
+    if not os.path.exists(path):
+        return 'FAILED (file missing: %s)' % os.path.basename(path)
     s = open(path, encoding='utf-8').read()
     if MARK_TOOLS in s:
         return 'skipped (already patched)'
@@ -73,6 +74,8 @@ def patch_tools(path):
 
 
 def patch_dispatch(path):
+    if not os.path.exists(path):
+        return 'FAILED (file missing: %s)' % os.path.basename(path)
     s = open(path, encoding='utf-8').read()
     if MARK_DISPATCH in s:
         return 'skipped (already patched)'
@@ -97,11 +100,11 @@ def patch_dispatch(path):
 
 
 def find_settings_sheet(ios):
-    """在上游里找设置页的 List，返回 (path, 插入点) 或 (None, None)"""
-    candidates = []
-    for root, _, files in os.walk(ios):
-        if '/MinisTests' in root or '/MinisUITests' in root:
-            continue
+    """找上游的设置页文件（排除我们自己拷进去的 Reverse 目录）"""
+    preferred = []
+    fallback = []
+    for root, dirs, files in os.walk(ios):
+        dirs[:] = [d for d in dirs if d not in (OUR_DIR_NAME, 'MinisTests', 'MinisUITests')]
         for f in files:
             if not f.endswith('.swift'):
                 continue
@@ -110,22 +113,23 @@ def find_settings_sheet(ios):
                 s = open(p, encoding='utf-8').read()
             except Exception:
                 continue
-            if 'SettingsSheet' in f or ('Settings' in f and 'Section' in s and 'List' in s):
-                candidates.append((p, s))
-    # 优先 SettingsSheet
-    for p, s in candidates:
-        if 'SettingsSheet' in os.path.basename(p):
-            return p, s
-    return (candidates[0] if candidates else (None, None))
+            if 'struct SettingsSheet' in s or 'SettingsSheet:' in s:
+                preferred.append((p, s))
+            elif 'SettingsView' in f and 'List' in s and 'Section' in s:
+                fallback.append((p, s))
+    if preferred:
+        return preferred[0]
+    if fallback:
+        return fallback[0]
+    return (None, None)
 
 
 def patch_settings(ios):
     path, s = find_settings_sheet(ios)
     if path is None:
-        return 'SKIPPED (未找到设置页文件，请手动加 NavigationLink)'
+        return 'SKIPPED (未找到上游设置页；请在设置 List 里手动加 NavigationLink("逆向功能") { ReverseSettingsView() })'
     if MARK_SETTINGS in s:
         return 'skipped (already patched)'
-    # 找第一个 List { 之后插入一个 Section
     m = re.search(r'List\s*(?:\([^)]*\))?\s*\{', s)
     if not m:
         return 'FAILED (设置页里找不到 List {)'
@@ -136,7 +140,7 @@ def patch_settings(ios):
                 NavigationLink("逆向功能") { ReverseSettingsView() }
             }''' % MARK_SETTINGS
     open(path, 'w', encoding='utf-8').write(s[:insert_at] + snippet + s[insert_at:])
-    return 'patched (%s)' % os.path.basename(path)
+    return 'patched (%s)' % os.path.relpath(path, ios)
 
 
 def main():
