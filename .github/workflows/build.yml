@@ -1,7 +1,8 @@
 name: build
 
 # 在 macOS 上编出集成版 Minis（上游最新 main + 本仓库 14 个功能）。
-# 本地没有 Xcode 时用这个流程；产物在 Actions 的 artifact 里（未签名 .ipa）。
+# 上游的 native 依赖（LAME / FFmpeg / iSH / Alpine rootfs / rclone）不在仓库里，
+# 必须先用 deps/*.sh 从源码编，见 BUILDING.md。首次约 60–90 分钟。
 on:
   push:
     paths:
@@ -14,40 +15,57 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
-    timeout-minutes: 120
+    runs-on: macos-26
+    timeout-minutes: 300
     steps:
       - name: Checkout kit
         uses: actions/checkout@v4
         with:
           path: kit
 
-      - name: Checkout upstream (latest main)
+      - name: Checkout upstream (latest main + submodules)
         run: |
-          git clone --depth 1 https://github.com/OpenMinis/OpenMinis.git upstream
+          git clone --depth 1 --recurse-submodules --shallow-submodules \
+            https://github.com/OpenMinis/OpenMinis.git upstream
           cd upstream && git log -1 --format='upstream %h %ci'
+
+      - name: Toolchain
+        run: |
+          brew install ninja llvm libarchive pkg-config go || true
+          pip3 install --break-system-packages meson || pip3 install meson || true
+          xcodebuild -downloadComponent MetalToolchain || true
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          xcodebuild -version
+          go version || true
+          xcrun -sdk iphoneos metal --version || true
+
+      - name: Build native deps (LAME → FFmpeg → iSH → rootfs → rclone)
+        run: |
+          set -e
+          cd upstream
+          cp src/ios/Configs/ProviderCustomization.xcconfig.example \
+             src/ios/Configs/ProviderCustomization.xcconfig || true
+          ./deps/build_lame.sh
+          ./deps/build_ffmpeg.sh
+          ./deps/build_ish.sh
+          ./deps/prepare_alpine_rootfs.sh
+          ./deps/build_rclone_ios.sh
+          echo "---- artifacts ----"
+          ls -la deps/frameworks | head -20
+          ls -la deps/libs 2>/dev/null | head
+          ls -lh deps/resources/alpine-rootfs.zip
 
       - name: Integrate features
         run: |
           python3 kit/build/integrate.py \
             --upstream "$GITHUB_WORKSPACE/upstream" \
             --repo "$GITHUB_WORKSPACE/kit"
-
-      - name: Show what got integrated
-        run: |
-          find upstream/src/ios/Terminal/Reverse -type f | head -40
-          echo "---- patched anchors ----"
+          find upstream/src/ios/Terminal/Reverse -type f | head -30
           grep -n "minis-mod-kit" upstream/src/ios/Agent/Chat/AIChatViewModel+ToolDefinitions.swift || true
           grep -n "minis-mod-kit" upstream/src/ios/Agent/Chat/AIChatViewModel+ConcurrentTools.swift || true
 
-      - name: Resolve packages
-        run: |
-          cd upstream/src/ios
-          xcodebuild -resolvePackageDependencies -project Minis.xcodeproj -scheme Minis 2>&1 | tail -30
-
-      - name: Build
-        id: xcbuild
-        continue-on-error: true
+      - name: Build app
         run: |
           set -o pipefail
           cd upstream/src/ios
@@ -59,36 +77,56 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$GITHUB_WORKSPACE/dd" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee "$GITHUB_WORKSPACE/build.log" | tail -60
+            build 2>&1 | tee "$GITHUB_WORKSPACE/build.log" | tail -80
 
       - name: Package IPA
-        if: steps.xcbuild.outcome == 'success'
         run: |
           APP=$(find "$GITHUB_WORKSPACE/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name '*.app' | head -1)
           echo "app=$APP"
           mkdir -p "$GITHUB_WORKSPACE/out/Payload"
           cp -R "$APP" "$GITHUB_WORKSPACE/out/Payload/"
-          cd "$GITHUB_WORKSPACE/out" && zip -qry "$GITHUB_WORKSPACE/Minis-modded-unsigned.ipa" Payload
+          cd "$GITHUB_WORKSPACE/out"
+          zip -qry "$GITHUB_WORKSPACE/Minis-modded-unsigned.ipa" Payload
           ls -lh "$GITHUB_WORKSPACE/Minis-modded-unsigned.ipa"
 
       - name: Upload artifact
-        if: steps.xcbuild.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Minis-modded-unsigned
           path: Minis-modded-unsigned.ipa
+          retention-days: 14
 
-      - name: Report failure
-        if: steps.xcbuild.outcome != 'success'
+      - name: Commit report (success)
+        if: success()
         run: |
           {
-            echo "# 构建失败报告"
+            echo "# 构建成功 $(date -u)"
+            echo
+            echo "- 上游: $(cd upstream && git log -1 --format='%h %ci')"
+            echo "- 产物: Actions artifact \`Minis-modded-unsigned\`"
+            echo "- 大小: $(ls -lh "$GITHUB_WORKSPACE/Minis-modded-unsigned.ipa" | awk '{print $5}')"
+          } > kit/build-report.md
+          cd kit
+          git config user.name "ci-builder"
+          git config user.email "actions@users.noreply.github.com"
+          git add build-report.md
+          git commit -m "ci: 构建成功" || true
+          git push || true
+
+      - name: Commit report (failure)
+        if: failure()
+        run: |
+          {
+            echo "# 构建失败 $(date -u)"
             echo
             echo "上游: $(cd upstream && git log -1 --format='%h %ci')"
-            echo "时间: $(date -u)"
             echo
             echo '```'
-            grep -E "error:|fatal error:|The following build commands failed" -A2 "$GITHUB_WORKSPACE/build.log" | head -120
+            if [ -f "$GITHUB_WORKSPACE/build.log" ]; then
+              grep -E "error:|fatal error:|No such file|failed" "$GITHUB_WORKSPACE/build.log" | head -80
+            else
+              echo "失败发生在 App 编译之前（native deps 阶段），见该 step 日志"
+            fi
             echo '```'
           } > kit/build-report.md
           cd kit
@@ -96,17 +134,4 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add build-report.md
           git commit -m "ci: 构建失败报告" || true
-          git push || true
-
-      - name: Commit success marker
-        if: steps.xcbuild.outcome == 'success'
-        run: |
-          echo "# 构建成功 $(date -u)" > kit/build-report.md
-          echo "上游: $(cd upstream && git log -1 --format='%h')" >> kit/build-report.md
-          echo "产物: Actions artifact \`Minis-modded-unsigned\`" >> kit/build-report.md
-          cd kit
-          git config user.name "ci-builder"
-          git config user.email "actions@users.noreply.github.com"
-          git add build-report.md
-          git commit -m "ci: 构建成功" || true
           git push || true
