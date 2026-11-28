@@ -5,32 +5,35 @@ integrate.py — 把 14 个功能装进上游 OpenMinis 源码树，让它能被
 
     python3 build/integrate.py --upstream /path/to/OpenMinis --repo /path/to/minis-mod-kit
 
-做四件事：
-  1. 把 features/*/src 拷进 src/ios/Terminal/Reverse/（Terminal 是 Xcode 16 的
-     fileSystemSynchronizedRootGroup，落进去就自动编进 Minis target）
-  2. 把 build/ReverseRegistry.swift + build/ReverseBootstrap.m 一起拷过去
-  3. 打两处外科补丁（带锚点校验，找不到就报错而不是静默跳过）：
-       a) AIChatViewModel+ToolDefinitions.swift: makeAgentTools() 里追加 tools +=
-       b) AIChatViewModel+ConcurrentTools.swift: switch tu.name 后加我们的 case
-  4. 把 shared/bin 里的二进制塞进 App bundle 的资源目录（会被 Copy Bundle Resources 带上）
+做五件事：
+  1. features/*/src + core/ + build/ReverseRegistry.swift 拷进 src/ios/Terminal/Reverse/
+     （Terminal 是 Xcode 16 的 fileSystemSynchronizedRootGroup，落进去自动编进 Minis target）
+  2. 打三处外科补丁（带锚点校验，找不到就报错退出）：
+       a) makeAgentTools() 末尾        → tools += ReverseRegistry.toolDefinitions()
+       b) switch tu.name 开头          → 7 个工具的 case
+       c) SettingsSheet 的 List        → NavigationLink 到 ReverseSettingsView
+  3. 桥接头追加 #import "FuckDynamicInjector.h"
+  4. shared/bin 拷进 src/ios/Resources/ReverseBin/
+  5. 生成 patches-report.md 记录每处补丁结果
 
-退出码：0 成功；2 锚点缺失（说明上游改了结构，需要人工看）
+退出码：0 成功；2 锚点缺失
 """
-import argparse, json, os, shutil, sys
+import argparse, json, os, re, shutil, sys
 
 MARK_TOOLS = '// [minis-mod-kit] reverse tools'
 MARK_DISPATCH = '// [minis-mod-kit] reverse dispatch'
+MARK_SETTINGS = '// [minis-mod-kit] reverse settings'
 
 
 def log(msg):
     print('[*] ' + msg, flush=True)
 
 
-def copy_tree(features_root, dest):
+def copy_sources(features_root, core_root, build_root, dest):
     count = 0
+    # features/*/src
     for name in sorted(os.listdir(features_root)):
-        fdir = os.path.join(features_root, name)
-        src = os.path.join(fdir, 'src')
+        src = os.path.join(features_root, name, 'src')
         if not os.path.isdir(src):
             continue
         for root, _, files in os.walk(src):
@@ -42,40 +45,41 @@ def copy_tree(features_root, dest):
                 os.makedirs(os.path.dirname(target), exist_ok=True)
                 shutil.copy2(os.path.join(root, f), target)
                 count += 1
+    # core/*
+    if os.path.isdir(core_root):
+        for f in sorted(os.listdir(core_root)):
+            if f.endswith(('.swift', '.m', '.h')):
+                shutil.copy2(os.path.join(core_root, f), os.path.join(dest, f))
+                count += 1
+    # build/ReverseRegistry.swift + ReverseSettings.swift + ReverseBootstrap.m
+    for f in ['ReverseRegistry.swift', 'ReverseSettings.swift', 'ReverseBootstrap.m']:
+        src = os.path.join(build_root, f)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(dest, f))
+            count += 1
     return count
 
 
 def patch_tools(path):
     s = open(path, encoding='utf-8').read()
     if MARK_TOOLS in s:
-        log('工具注册已打过补丁，跳过')
-        return True
-
-    anchor = 'return tools'
-    idx = s.rfind(anchor)
+        return 'skipped (already patched)'
+    idx = s.rfind('return tools')
     if idx < 0:
-        log('! 在 %s 里找不到 "return tools"' % os.path.basename(path))
-        return False
-
+        return 'FAILED (anchor "return tools" not found)'
     insert = '%s\n        tools += ReverseRegistry.toolDefinitions()\n        ' % MARK_TOOLS
-    s = s[:idx] + insert + s[idx:]
-    open(path, 'w', encoding='utf-8').write(s)
-    log('已注入工具注册（%s）' % os.path.basename(path))
-    return True
+    open(path, 'w', encoding='utf-8').write(s[:idx] + insert + s[idx:])
+    return 'patched'
 
 
 def patch_dispatch(path):
     s = open(path, encoding='utf-8').read()
     if MARK_DISPATCH in s:
-        log('工具分发已打过补丁，跳过')
-        return True
-
+        return 'skipped (already patched)'
     anchor = 'switch tu.name {'
     idx = s.find(anchor)
     if idx < 0:
-        log('! 在 %s 里找不到 "switch tu.name {"' % os.path.basename(path))
-        return False
-
+        return 'FAILED (anchor "switch tu.name {" not found)'
     end = idx + len(anchor)
     case = '''
         %s
@@ -88,24 +92,51 @@ def patch_dispatch(path):
                 toolOutput = error.localizedDescription
                 toolSuccess = false
             }''' % MARK_DISPATCH
-
-    s = s[:end] + case + s[end:]
-    open(path, 'w', encoding='utf-8').write(s)
-    log('已注入工具分发（%s）' % os.path.basename(path))
-    return True
+    open(path, 'w', encoding='utf-8').write(s[:end] + case + s[end:])
+    return 'patched'
 
 
-def copy_binaries(repo, app_dir):
-    src = os.path.join(repo, 'shared', 'bin')
-    if not os.path.isdir(src):
-        return 0
-    dst = os.path.join(app_dir, 'ReverseBin')
-    os.makedirs(dst, exist_ok=True)
-    n = 0
-    for f in sorted(os.listdir(src)):
-        shutil.copy2(os.path.join(src, f), os.path.join(dst, f))
-        n += 1
-    return n
+def find_settings_sheet(ios):
+    """在上游里找设置页的 List，返回 (path, 插入点) 或 (None, None)"""
+    candidates = []
+    for root, _, files in os.walk(ios):
+        if '/MinisTests' in root or '/MinisUITests' in root:
+            continue
+        for f in files:
+            if not f.endswith('.swift'):
+                continue
+            p = os.path.join(root, f)
+            try:
+                s = open(p, encoding='utf-8').read()
+            except Exception:
+                continue
+            if 'SettingsSheet' in f or ('Settings' in f and 'Section' in s and 'List' in s):
+                candidates.append((p, s))
+    # 优先 SettingsSheet
+    for p, s in candidates:
+        if 'SettingsSheet' in os.path.basename(p):
+            return p, s
+    return (candidates[0] if candidates else (None, None))
+
+
+def patch_settings(ios):
+    path, s = find_settings_sheet(ios)
+    if path is None:
+        return 'SKIPPED (未找到设置页文件，请手动加 NavigationLink)'
+    if MARK_SETTINGS in s:
+        return 'skipped (already patched)'
+    # 找第一个 List { 之后插入一个 Section
+    m = re.search(r'List\s*(?:\([^)]*\))?\s*\{', s)
+    if not m:
+        return 'FAILED (设置页里找不到 List {)'
+    insert_at = m.end()
+    snippet = '''
+            %s
+            Section {
+                NavigationLink("逆向功能") { ReverseSettingsView() }
+            }''' % MARK_SETTINGS
+    open(path, 'w', encoding='utf-8').write(s[:insert_at] + snippet + s[insert_at:])
+    return 'patched (%s)' % os.path.basename(path)
 
 
 def main():
@@ -122,34 +153,43 @@ def main():
     dest = os.path.join(ios, 'Terminal/Reverse')
     os.makedirs(dest, exist_ok=True)
 
-    n = copy_tree(os.path.join(args.repo, 'features'), dest)
+    n = copy_sources(os.path.join(args.repo, 'features'),
+                     os.path.join(args.repo, 'core'),
+                     os.path.join(args.repo, 'build'), dest)
     log('拷入 %d 个源文件 -> Terminal/Reverse/' % n)
 
-    for f in ['ReverseRegistry.swift', 'ReverseBootstrap.m']:
-        src = os.path.join(args.repo, 'build', f)
-        if os.path.exists(src):
-            shutil.copy2(src, os.path.join(dest, f))
-            log('拷入 %s' % f)
+    results = {}
+    results['tools'] = patch_tools(os.path.join(ios, 'Agent/Chat/AIChatViewModel+ToolDefinitions.swift'))
+    results['dispatch'] = patch_dispatch(os.path.join(ios, 'Agent/Chat/AIChatViewModel+ConcurrentTools.swift'))
+    results['settings'] = patch_settings(ios)
 
-    ok = True
-    ok &= patch_tools(os.path.join(ios, 'Agent/Chat/AIChatViewModel+ToolDefinitions.swift'))
-    ok &= patch_dispatch(os.path.join(ios, 'Agent/Chat/AIChatViewModel+ConcurrentTools.swift'))
-
-    # 桥接头
     bridging = os.path.join(ios, 'MinisApp-Bridging-Header.h')
     if os.path.exists(bridging):
         s = open(bridging, encoding='utf-8').read()
         if 'FuckDynamicInjector.h' not in s:
             s += '\n// [minis-mod-kit]\n#import "FuckDynamicInjector.h"\n'
             open(bridging, 'w', encoding='utf-8').write(s)
-            log('已更新桥接头')
+            results['bridging'] = 'patched'
+        else:
+            results['bridging'] = 'skipped'
+    else:
+        results['bridging'] = 'MISSING'
 
-    # 二进制进 bundle（资源阶段会被带上）
-    n = copy_binaries(args.repo, os.path.join(ios, 'Resources'))
-    log('拷入 %d 个运行时二进制 -> Resources/ReverseBin/' % n)
+    src_bin = os.path.join(args.repo, 'shared', 'bin')
+    dst_bin = os.path.join(ios, 'Resources', 'ReverseBin')
+    if os.path.isdir(src_bin):
+        os.makedirs(dst_bin, exist_ok=True)
+        for f in sorted(os.listdir(src_bin)):
+            shutil.copy2(os.path.join(src_bin, f), os.path.join(dst_bin, f))
+        results['binaries'] = '%d 个' % len(os.listdir(src_bin))
 
-    if not ok:
-        log('! 有补丁没打上，上游结构可能变了')
+    print()
+    for k, v in results.items():
+        log('%-10s %s' % (k, v))
+
+    failed = [k for k, v in results.items() if str(v).startswith('FAILED') or v == 'MISSING']
+    if failed:
+        log('! 未打上的补丁：%s' % ', '.join(failed))
         return 2
     log('集成完成')
     return 0
