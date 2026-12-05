@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>application-identifier</key><string>OPENMINIS01.com.aztut.app</string>
+<key>com.apple.developer.team-identifier</key><string>OPENMINIS01</string>
+<key>platform-application</key><true/>
+<key>com.apple.private.security.storage-exempt.heritable</key><true/>
+<key>com.apple.private.persona-mgmt</key><true/>
+<key>com.apple.security.exception.files.absolute-path.read-write</key><array><string>/</string></array>
+<key>com.apple.private.security.storage.AppBundles</key><true/>
+<key>com.apple.private.security.storage.AppDataContainers</key><true/>
+<key>com.apple.private.MobileContainerManager.allowed</key><true/>
+<key>com.apple.private.security.container-manager</key><true/>
+<key>com.apple.private.proc-info</key><true/>
+<key>proc_modify-allow</key><true/>
+<key>com.apple.security.exception.mach-lookup.global-name</key><array><string>com.apple.WebKit.WebContent</string><string>com.apple.WebKit.Networking</string><string>com.apple.WebKit.GPU</string><string>com.apple.springboard.services</string><string>com.apple.frontboard.systemappservices</string><string>com.apple.runningboardd</string></array>
+<key>get-task-allow</key><true/><key>task_for_pid-allow</key><true/><key>run-unsigned-code</key><true/><key>proc_info-allow</key><true/>
+<key>com.apple.system-task-ports</key><true/><key>com.apple.system-task-ports.control</key><true/><key>com.apple.system-task-ports.token.control</key><true/>
+<key>com.apple.private.thread-set-state</key><true/><key>com.apple.private.set-exception-port</key><true/><key>com.apple.security.cs.debugger</key><true/><key>com.apple.security.cs.allow-unsigned-executable-memory</key><true/>
+<key>com.apple.private.tcc.allow</key><array><string>kTCCServiceAll</string><string>kTCCServiceSystemPolicyAllFiles</string><string>kTCCServiceLocation</string><string>kTCCServiceMediaLibrary</string><string>kTCCServiceMicrophone</string><string>kTCCServicePhotos</string></array>
+<key>com.apple.developer.healthkit</key><true/><key>com.apple.developer.healthkit.access</key><array><string>health-records</string></array><key>com.apple.developer.homekit</key><true/><key>com.apple.developer.icloud-container-identifiers</key><array><string>iCloud.com.aztut.app</string></array><key>com.apple.developer.icloud-services</key><array><string>CloudKit</string></array><key>com.apple.developer.nfc.readersession.formats</key><array><string>TAG</string><string>PACE</string></array><key>com.apple.developer.ubiquity-container-identifiers</key><array><string>iCloud.com.aztut.app</string></array><key>com.apple.security.application-groups</key><array><string>group.com.aztut.app</string></array>
+</dict></plist>
