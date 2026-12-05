@@ -1,0 +1,8 @@
+[
+ ["apps", "/var/containers/Bundle/Application", "已安装 App", "所有 App 的安装包，含主二进制与 Frameworks", [1,0]],
+ ["containers", "/var/mobile/Containers/Data/Application", "App 数据容器", "各 App 的 Documents / Library / tmp", [1,0]],
+ ["shared", "/var/mobile/Containers/Shared/AppGroup", "App 共享容器", "App Group 共享目录", [1,0]],
+ ["media", "/var/mobile/Media", "用户媒体目录", "照片、下载、文档等用户数据", [1,0]],
+ ["jb", "/var/jb", "越狱根", "越狱环境文件（roothide 下为随机路径，可在下方自定义覆盖）", [1,1]],
+ ["root", "/", "整个文件系统", "根目录，含系统文件。开启读写后 AI 每次改动都会弹窗确认", [1,1]]
+]
