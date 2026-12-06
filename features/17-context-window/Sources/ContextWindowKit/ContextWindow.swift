@@ -62,13 +62,11 @@ public struct ContextPolicy {
     public let exhaustedOnly: Bool
     public let manualCompactAllowed: Bool
     public init(contextWindow w: Int, isUserCap: Bool) {
-        // Restrict inputs to realistic token windows to avoid Double->Int traps.
+        // Input bound is a reconstruction guard against Double->Int traps.
         let w = max(0, min(w, 1_000_000_000_000))
         if isUserCap {
-            offloadThreshold = Int(Double(w) * 0.7)
-            offloadTarget = Int(Double(w) * 0.55)
-            compactThreshold = Int(Double(w) * 0.85)
-            exhaustedOnly = false; manualCompactAllowed = true
+            offloadThreshold = Int(Double(w) * 0.7); offloadTarget = Int(Double(w) * 0.55)
+            compactThreshold = Int(Double(w) * 0.85); exhaustedOnly = false; manualCompactAllowed = true
         } else if w < 32000 {
             offloadThreshold = 0; offloadTarget = 0; compactThreshold = 0
             exhaustedOnly = true; manualCompactAllowed = false
@@ -83,12 +81,14 @@ public struct ContextPolicy {
             exhaustedOnly = false; manualCompactAllowed = true
         }
     }
-    public func check(estimatedTokens: Int, contextWindow: Int) -> CheckResult {
-        if contextWindow > 0 && estimatedTokens >= contextWindow { return .exhausted }
-        if offloadThreshold > 0 && estimatedTokens >= offloadThreshold { return manualCompactAllowed ? .needsCompact : .exhausted }
+    public func check(estimatedTokens n: Int, contextWindow w: Int) -> CheckResult {
+        // ARM64: x0=n, x1=w, x2=offloadThreshold, x3=offloadTarget,
+        // x4=compactThreshold, x5 packs exhaustedOnly and manualCompactAllowed.
+        if compactThreshold > 0 && n >= compactThreshold { return .needsCompact }
+        if w > 0 && n >= w { return manualCompactAllowed ? .needsCompact : .exhausted }
         if exhaustedOnly {
-            let threshold = offloadTarget > 0 ? offloadTarget : Int(Double(max(0, min(offloadThreshold, 1_000_000_000_000))) * 0.9)
-            if estimatedTokens >= threshold { return .exhausted }
+            let threshold = offloadThreshold > 0 ? offloadThreshold : Int(Double(max(0, min(w, 1_000_000_000_000))) * 0.9)
+            if n >= threshold { return .exhausted }
         }
         return .ok
     }
