@@ -1,0 +1,56 @@
+name: Export startup-fixed IPA
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        required: true
+        default: '47870388156'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download successful fixed build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p compiled source
+          gh run download "$RUN_ID" --name OpenMinis-integrated-unsigned --dir compiled
+          tar -xzf compiled/integrated-ios-source.tar.gz -C source
+          python3 - <<'PY'
+          import pathlib,hashlib
+          p=pathlib.Path('compiled/OpenMinis-integrated-unsigned.ipa')
+          with p.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==pathlib.Path('compiled/SHA256SUMS').read_text().split()[0]
+          PY
+      - name: Build pinned ldid
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libssl-dev libplist-dev pkg-config g++ make
+          git clone https://github.com/ProcursusTeam/ldid.git ldid
+          git -C ldid checkout 18255c55405ab1702d8677bf42018eadc76e0b87
+          make -C ldid -j2
+      - name: Preserve main app and extension entitlements
+        run: |
+          set -euo pipefail
+          python3 build/sign_trollstore_ipa.py --input compiled/OpenMinis-integrated-unsigned.ipa --output compiled/OpenMinis-startup-fixed-TrollStore.ipa --source source --ldid "$GITHUB_WORKSPACE/ldid/ldid"
+      - name: Publish fixed package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view startup-fixed-build-6 >/dev/null 2>&1 || gh release create startup-fixed-build-6 --title 'OpenMinis startup crash fix' --notes 'Fixes verified App Group nil force-unwrap startup SIGTRAP. Includes ad-hoc signed main app and extensions with preserved App Group declarations. Device retest required.'
+          gh release upload startup-fixed-build-6 compiled/OpenMinis-startup-fixed-TrollStore.ipa compiled/OpenMinis-startup-fixed-TrollStore.ipa.sha256 --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenMinis-startup-fixed-TrollStore
+          path: |
+            compiled/OpenMinis-startup-fixed-TrollStore.ipa
+            compiled/OpenMinis-startup-fixed-TrollStore.ipa.sha256
