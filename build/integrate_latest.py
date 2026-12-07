@@ -50,6 +50,8 @@ s=s[:start]+'''    func resolvedContextWindow(for model: LLMModel) -> (window: I
     }
 '''+s[end:];f.write_text(s)
 patch('Agent/Chat/AIChatViewModel+Compaction.swift','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {\n        if !ModKitRuntime.context.resolve(modelWindow: 0, session: sessionId).autoCompactEnabled { return .ok }')
+# Startup fallback is an upstream defect exposed by any signature lacking OpenMinis' App Group.
+subprocess.run([sys.executable,str(k/'build/fix_app_group_crash.py'),str(u)],check=True)
 subprocess.run([sys.executable,str(k/'build/complete_feature_hooks.py'),'--upstream',str(u),'--repo',str(k)],check=True)
 report={'modules':modules,'files':len(list(dest.glob('*.swift'))),'source_directory':str(dest),'upstream_policy':'preserved','limitations':['System-root backend pending','Reverse tools packaging pending','Guest mount integration pending']}
 print(json.dumps(report,indent=2))
