@@ -1,0 +1,10 @@
+ src/ios/Agent/Chat/AIChatViewModel+AgentLoop.swift    | 14 +++++++-------
+ src/ios/Agent/Chat/AIChatViewModel+Compaction.swift   |  1 +
+ .../Agent/Chat/AIChatViewModel+ConcurrentTools.swift  | 19 +++++++++++++++++++
+ src/ios/Agent/Chat/AIChatViewModel+Misc.swift         |  8 ++------
+ src/ios/Agent/Chat/AIChatViewModel+Send.swift         |  1 +
+ .../Agent/Chat/AIChatViewModel+ToolDefinitions.swift  |  1 +
+ src/ios/Minis.entitlements                            | 18 ++++++++++++++++++
+ src/ios/MinisApp-Bridging-Header.h                    |  4 ++++
+ src/ios/Views/Settings/SettingsSheet.swift            |  1 +
+ 9 files changed, 54 insertions(+), 13 deletions(-)
