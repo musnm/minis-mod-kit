@@ -4,7 +4,8 @@ import SwiftUI
     @ObservedObject private var manager: HostAccessManager
     @State private var customPath = ""
     @State private var failure: String?
-    public init(manager: HostAccessManager = .shared) { self.manager = manager }
+    public init() { self.init(manager: .shared) }
+    public init(manager: HostAccessManager) { self.manager = manager }
     private func perform(_ action: () throws -> Void) { do { try action() } catch { failure = error.localizedDescription } }
     public var body: some View {
         Form {
