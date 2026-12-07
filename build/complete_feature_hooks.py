@@ -27,4 +27,5 @@ if new not in s:
 '''
  f.write_text(s)
 subprocess.run([sys.executable,str(kit/'build/install_native_terminal.py'),str(pathlib.Path(a.upstream)),str(kit)],check=True)
+subprocess.run([sys.executable,str(kit/'build/native_terminal_fixups.py'),str(pathlib.Path(a.upstream))],check=True)
 print('Local receipt, native terminal and session context hooks installed')
