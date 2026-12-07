@@ -1,0 +1,21 @@
+Native terminal bridge installed
+Merged entitlement declarations; install/signing mechanism must actually permit them
+Local receipt, native terminal and session context hooks installed
+{
+  "modules": [
+    "03-host-access/reconstruction",
+    "05-reverse-toolchain/reconstruction",
+    "07-persona-injection/reconstruction",
+    "15-github-connection",
+    "16-terminal",
+    "17-context-window"
+  ],
+  "files": 19,
+  "source_directory": "upstream/src/ios/iSH/Terminal/ModKit",
+  "upstream_policy": "preserved",
+  "limitations": [
+    "System-root backend pending",
+    "Reverse tools packaging pending",
+    "Guest mount integration pending"
+  ]
+}

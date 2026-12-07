@@ -1,0 +1,43 @@
++ bash /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/.prepare_reverse_rootfs.sh
+
+============================================================
+  Alpine Linux aarch64 Rootfs Preparation for iSH-ARM64
+  Version: 3.21.0 (aarch64)
+============================================================
+
+[0;34mℹ️  Checking prerequisites...[0m
+[0;32m✅ Prerequisites check passed[0m
+[0;34mℹ️  Downloading Alpine Linux 3.21.0 for aarch64...[0m
+[0;34mℹ️  Using cached rootfs: alpine-minirootfs-3.21.0-aarch64.tar.gz[0m
+[0;32m✅ Alpine rootfs ready: 385M[0m
+[0;34mℹ️  Building fakefsify tool...[0m
+[0;34mℹ️  fakefsify already built[0m
+[0;34mℹ️  Creating fakefs rootfs...[0m
+[0;34mℹ️  Removing existing rootfs...[0m
+[0;34mℹ️  Converting rootfs to fakefs format...[0m
+[0;32m✅ Fakefs rootfs created[0m
+[0;34mℹ️  Configuring rootfs for iSH...[0m
+[0;32m✅ Rootfs configured[0m
+[0;34mℹ️  Creating ZIP archive...[0m
+[0;32m✅ ZIP archive created: 145M[0m
+
+============================================================
+[0;32m🎉 Alpine Rootfs Preparation Complete![0m
+============================================================
+
+Output files:
+  📁 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs
+  📦 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs.zip
+
+Sizes:
+  Data:     387M
+  Database: 960K
+  ZIP:      145M
+
+To use in MinisApp:
+  1. Add alpine-rootfs.zip to Xcode project resources
+  2. Extract to Documents on first launch
+  3. Use mount_root(&fakefs, path_to_data)
+
+============================================================
+Tools bundled in /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs.zip (existing Xcode Resources entry)

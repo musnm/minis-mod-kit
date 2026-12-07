@@ -1,0 +1,498 @@
+
+## build/diagnostics/47823843201/integration-logs-5/ffmpeg.log
+5030: 
+5031: Individual frameworks:
+5032:   [0;32m✅[0m libavcodec.framework  7.6M
+5033:   [0;32m✅[0m libavformat.framework  1.8M
+5034:   [0;32m✅[0m libavutil.framework  531K
+5035:   [0;32m✅[0m libavfilter.framework  2.3M
+5036:   [0;32m✅[0m libswresample.framework  119K
+5037:   [0;32m✅[0m libswscale.framework  346K
+5038: 
+5039: Architecture:
+5040: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/frameworks/FFmpeg.framework/FFmpeg: Mach-O 64-bit dynamically linked shared library arm64
+5041: 
+5042: [0;32m✅ ffmpeg_main symbol found[0m
+5043: 
+5044: ============================================================
+
+## build/diagnostics/47823843201/integration-logs-5/integration.log
+7:     "05-reverse-toolchain/reconstruction",
+8:     "07-persona-injection/reconstruction",
+9:     "15-github-connection",
+10:     "16-terminal",
+11:     "17-context-window"
+12:   ],
+13:   "files": 19,
+14:   "source_directory": "upstream/src/ios/iSH/Terminal/ModKit",
+15:   "upstream_policy": "preserved",
+16:   "limitations": [
+17:     "System-root backend pending",
+18:     "Reverse tools packaging pending",
+19:     "Guest mount integration pending"
+20:   ]
+21: }
+
+## build/diagnostics/47823843201/integration-logs-5/ish.log
+1147: -rw-r--r--  1 runner  staff    23K Dec  7 12:57 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/libs/libfakefs.a
+1148: -rw-r--r--  1 runner  staff   720B Dec  7 12:57 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/libs/libish_aot.a
+1149: -rw-r--r--  1 runner  staff   511K Dec  7 12:57 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/libs/libish_emu.a
+1150: -rw-r--r--  1 runner  staff   539K Dec  7 12:57 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/libs/libish.a
+1151: 
+1152: Headers:   /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/include/ish/
+1153: Resources: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/
+1154: 
+1155: To integrate with Xcode:
+1156:   1. Add libs/*.a to 'Link Binary With Libraries'
+1157:   2. Add include/ to 'Header Search Paths'
+1158:   3. Add resources/ to 'Copy Bundle Resources'
+1159:   4. Link with: libsqlite3.tbd
+1160: 
+1161: ============================================================
+
+## build/diagnostics/47823843201/integration-logs-5/kit-sha.txt
+1: 162bbd15206a318ec438ee5f80b3b92ca2161cc4
+
+## build/diagnostics/47823843201/integration-logs-5/lame.log
+96: checking for -force_load linker flag... yes
+97: checking for dlfcn.h... yes
+98: checking for objdir... .libs
+99: checking if /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang supports -fno-rtti -fno-exceptions... yes
+100: checking for /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang option to produce PIC... -fno-common -DPIC
+101: checking if /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang PIC flag -fno-common -DPIC works... yes
+102: checking if /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang static flag -static works... no
+103: checking if /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang supports -c -o file.o... yes
+104: checking if /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang supports -c -o file.o... (cached) yes
+105: checking whether the /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang linker (/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld) supports shared libraries... yes
+
+## build/diagnostics/47823843201/integration-logs-5/meson/meson-log.txt
+23: Detecting linker via: `/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -miphoneos-version-min=14.0 -Wl,--version -L/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/lib` -> 1
+24: stderr:
+25: ld: unknown options: --version 
+26: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+27: -----------
+28: -----------
+29: Detecting Apple linker via: `/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -miphoneos-version-min=14.0 -Wl,-v -L/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/lib` -> 1
+30: stderr:
+31: @(#)PROGRAM:ld PROJECT:ld-1267
+32: BUILD 16:38:58 Jun  8 2026
+40: 	/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/usr/lib/swift
+41: Framework search paths:
+42: 	/Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks
+43: Undefined symbols for architecture arm64:
+44:   "_main", referenced from:
+45:       <initial-undefines>
+46: ld: symbol(s) not found for architecture arm64
+47: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+48: -----------
+49: Sanity check compiler command line: /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -miphoneos-version-min=14.0 -o sanity_check_for_c_cross.exe sanity_check_for_c.c -c
+50: Sanity check compile stdout:
+51: 
+52: -----
+53: Sanity check compile stderr:
+83: Detecting linker via: `cc -Wl,--version` -> 1
+84: stderr:
+85: ld: unknown options: --version 
+86: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+87: -----------
+88: -----------
+89: Detecting Apple linker via: `cc -Wl,-v` -> 1
+90: stderr:
+91: @(#)PROGRAM:ld PROJECT:ld-1267
+92: BUILD 16:38:58 Jun  8 2026
+99: 	/Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/lib/swift
+100: Framework search paths:
+101: 	/Applications/Xcode_26.6.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks
+102: Undefined symbols for architecture arm64:
+103:   "_main", referenced from:
+104:       <initial-undefines>
+105: ld: symbol(s) not found for architecture arm64
+106: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+107: -----------
+108: Sanity check compiler command line: cc -o sanity_check_for_c.exe sanity_check_for_c.c
+109: Sanity check compile stdout:
+110: 
+111: -----
+112: Sanity check compile stderr:
+148: stderr:
+149: ld: warning: -undefined dynamic_lookup is deprecated on iOS
+150: ld: library 'rt' not found
+151: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+152: -----------
+153: Library rt found: NO
+154: Running compile:
+155: Working directory:  /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmpfc3vp3t5
+156: Code:
+157: int main(void) { return 0; }
+204: stderr:
+205: ld: warning: -undefined dynamic_lookup is deprecated on iOS
+206: ld: library 'unicorn' not found
+207: clang: error: linker command failed with exit code 1 (use -v to see invocation)
+208: -----------
+209: Running compile:
+210: Working directory:  /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmpk_551ecr
+211: Code:
+212: 
+213:         #include <stddef.h>
+240:     3 |         #ifndef sizeof(void *)
+241:       |                       ^
+242:       |                       //
+243: /var/folders/q2/p1t6rgxj5fj32g1dc7dmd49r0000gn/T/tmpvg592twz/testfile.c:4:30: error: expected comma in macro parameter list
+244:     4 |         # define sizeof(void *) "MESON_GET_DEFINE_UNDEFINED_SENTINEL"
+245:       |                              ^
+246: 1 warning and 1 error generated.
+247: -----------
+248: Running compile:
+249: Working directory:  /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmpuu_k1srn
+294: -----------
+295: Command line: `/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -arch arm64 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -miphoneos-version-min=14.0 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmp3qkotdyt/testfile.c -o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmp3qkotdyt/output.obj -c -O0 -U_FORTIFY_SOURCE -Werror=implicit-function-declaration -Werror=unknown-warning-option -Werror=unused-command-line-argument -Werror=ignored-optimization-argument` -> 1
+296: stderr:
+297: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmp3qkotdyt/testfile.c:3:39: error: 'a' declared as an array with a negative size
+298:     3 |         int main(void) { static int a[1-2*!(sizeof(void *) > 15)]; a[0]=0; return 0; }
+299:       |                                       ^~~~~~~~~~~~~~~~~~~~~~~~~~
+300: 1 error generated.
+301: -----------
+302: Running compile:
+303: Working directory:  /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/ish/build-ios/meson-private/tmp4dl6zu0x
+
+## build/diagnostics/47823843201/integration-logs-5/metal.log
+1: Beginning asset download...
+2: Downloaded asset to: /System/Library/AssetsV2/com_apple_MobileAsset_MetalToolchain/5f4a441a6d0a11f2e9b28c67384263afe92320f7.asset/AssetData/Restore/022-21788-058.dmg
+3: Done downloading: Metal Toolchain 17F109.
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_03-host-access_reconstruction.log
+1: Building for debugging...
+2: [0/2] Write sources
+3: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+4: [3/5] Compiling HostAccessKit HostAccessManager.swift
+5: [4/6] Compiling HostAccessKit HostFileAccess.swift
+6: [5/6] Compiling HostAccessKit HostAccessSettingsView.swift
+7: [6/6] Emitting module HostAccessKit
+8: Build complete! (16.89s)
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_05-reverse-toolchain_reconstruction.log
+1: Building for debugging...
+2: [0/2] Write sources
+3: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+4: [3/6] Emitting module ReverseAnalysisKit
+5: [4/6] Compiling ReverseAnalysisKit BinaryInspector.swift
+6: [5/6] Compiling ReverseAnalysisKit AnalysisViews.swift
+7: [6/6] Compiling ReverseAnalysisKit AppCatalog.swift
+8: [7/7] Compiling ReverseAnalysisKit ReverseTools.swift
+9: Build complete! (16.60s)
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_07-persona-injection_reconstruction.log
+1: warning: 'reconstruction': found 2 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
+2:     /Users/runner/work/minis-mod-kit/minis-mod-kit/kit/features/07-persona-injection/reconstruction/evidence.md
+3:     /Users/runner/work/minis-mod-kit/minis-mod-kit/kit/features/07-persona-injection/reconstruction/README.md
+4: Building for debugging...
+5: [0/2] Write sources
+6: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+7: [3/4] Emitting module PersonaInjectionKit
+8: [4/4] Compiling PersonaInjectionKit PersonaEngine.swift
+9: Build complete! (4.87s)
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_15-github-connection.log
+1: Building for debugging...
+2: [0/2] Write sources
+3: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+4: [3/5] Emitting module GitHubConnectionKit
+5: [4/5] Compiling GitHubConnectionKit GitHubSettingsView.swift
+6: [5/5] Compiling GitHubConnectionKit GitHubService.swift
+7: [6/6] Compiling GitHubConnectionKit GitHubTool.swift
+8: Build complete! (14.50s)
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_16-terminal.log
+1: Building for debugging...
+2: [0/2] Write sources
+3: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+4: [3/5] Emitting module TerminalFeatureKit
+5: [4/5] Compiling TerminalFeatureKit TerminalFeature.swift
+6: [5/5] Compiling TerminalFeatureKit TerminalViews.swift
+7: Build complete! (21.42s)
+
+## build/diagnostics/47823843201/integration-logs-5/package-features_17-context-window.log
+1: Building for debugging...
+2: [0/2] Write sources
+3: [1/2] Write swift-version-7974D3F7F03D5E95.txt
+4: [3/5] Compiling ContextWindowKit ContextWindow.swift
+5: [4/5] Compiling ContextWindowKit ContextLimitSettingsView.swift
+6: [5/5] Emitting module ContextWindowKit
+7: Build complete! (15.97s)
+
+## build/diagnostics/47823843201/integration-logs-5/patch-stat.txt
+1:  src/ios/Agent/Chat/AIChatViewModel+AgentLoop.swift    | 14 +++++++-------
+2:  src/ios/Agent/Chat/AIChatViewModel+Compaction.swift   |  1 +
+3:  .../Agent/Chat/AIChatViewModel+ConcurrentTools.swift  | 19 +++++++++++++++++++
+4:  src/ios/Agent/Chat/AIChatViewModel+Misc.swift         |  8 ++------
+5:  src/ios/Agent/Chat/AIChatViewModel+Send.swift         |  1 +
+6:  .../Agent/Chat/AIChatViewModel+ToolDefinitions.swift  |  1 +
+7:  src/ios/Minis.entitlements                            | 18 ++++++++++++++++++
+8:  src/ios/MinisApp-Bridging-Header.h                    |  4 ++++
+9:  src/ios/Views/Settings/SettingsSheet.swift            |  1 +
+10:  9 files changed, 54 insertions(+), 13 deletions(-)
+
+## build/diagnostics/47823843201/integration-logs-5/rclone.log
+110: go: downloading github.com/klauspost/compress v1.19.0
+111: go: downloading golang.org/x/oauth2 v0.36.0
+112: go: downloading github.com/google/btree v1.1.3
+113: go: downloading github.com/mattn/go-isatty v0.0.23
+114: go: downloading github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
+115: go: downloading github.com/clipperhouse/uax29/v2 v2.7.0
+116: go: downloading github.com/ebitengine/purego v0.10.1
+117: go: downloading github.com/klauspost/cpuid/v2 v2.4.0
+118: go: downloading github.com/go-playground/locales v0.14.1
+119: go: downloading github.com/jcmturner/aescts/v2 v2.0.0
+120: go: downloading github.com/jcmturner/rpc/v2 v2.0.3
+121: go: downloading github.com/tklauser/go-sysconf v0.4.0
+122: ==> simulator
+123: ==> /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/frameworks/Rclone.xcframework
+124:     size: 108M
+
+## build/diagnostics/47823843201/integration-logs-5/reverse-rootfs.log
+29:   📁 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs
+30:   📦 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs.zip
+31: 
+32: Sizes:
+33:   Data:     387M
+34:   Database: 960K
+35:   ZIP:      145M
+36: 
+37: To use in MinisApp:
+38:   1. Add alpine-rootfs.zip to Xcode project resources
+39:   2. Extract to Documents on first launch
+40:   3. Use mount_root(&fakefs, path_to_data)
+41: 
+42: ============================================================
+43: Tools bundled in /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs.zip (existing Xcode Resources entry)
+
+## build/diagnostics/47823843201/integration-logs-5/rootfs.log
+78: Output files:
+79:   📁 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs
+80:   📦 /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/deps/resources/alpine-rootfs.zip
+81: 
+82: Sizes:
+83:   Data:     9.4M
+84:   Database:  92K
+85:   ZIP:      3.8M
+86: 
+87: To use in MinisApp:
+88:   1. Add alpine-rootfs.zip to Xcode project resources
+89:   2. Extract to Documents on first launch
+90:   3. Use mount_root(&fakefs, path_to_data)
+91: 
+92: ============================================================
+
+## build/diagnostics/47823843201/integration-logs-5/upstream-sha.txt
+1: 1a71df0f381cefde80bf912b723de6f9831bc177
+
+## build/diagnostics/47823843201/integration-logs-5/xcode.txt
+1: Xcode 26.6
+2: Build version 17F113
+
+## build/diagnostics/47823843201/integration-logs-5/xcodebuild.log
+ Build an error envelope: {ok:false, tool, action, error:{code,message}, timestamp}.
+4932:  80 | NSDictionary *noff_json_error(NSString *tool, NSString *action,
+4933:     |                                                        |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4934:     |                                                        |- note: insert '_Nullable' if the pointer may be null
+4935:     |                                                        `- note: insert '_Nonnull' if the pointer should never be null
+4936:  81 |                                NSString *code, NSString *message);
+4937:  82 | 
+4945: 32 | #import "LocationOffload.h"
+4946: 
+4947: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/NativeOffloadUtils.h:81:41: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4948:  79 | /// Build an error envelope: {ok:false, tool, action, error:{code,message}, timestamp}.
+4949:  80 | NSDictionary *noff_json_error(NSString *tool, NSString *action,
+4950:  81 |                                NSString *code, NSString *message);
+4951:     |                                         |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4952:     |                                         |- note: insert '_Nullable' if the pointer may be null
+4953:     |                                         `- note: insert '_Nonnull' if the pointer should never be null
+4954:  82 | 
+4963: 32 | #import "LocationOffload.h"
+4964: 
+4965: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/NativeOffloadUtils.h:81:57: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4966:  79 | /// Build an error envelope: {ok:false, tool, action, error:{code,message}, timestamp}.
+4967:  80 | NSDictionary *noff_json_error(NSString *tool, NSString *action,
+4968:  81 |                                NSString *code, NSString *message);
+4969:     |                                                         |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4970:     |                                                         |- note: insert '_Nullable' if the pointer may be null
+4971:     |                                                         `- note: insert '_Nonnull' if the pointer should never be null
+4972:  82 | 
+4982: 
+4983: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/NativeOffloadUtils.h:80:14: warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4984:  78 | 
+4985:  79 | /// Build an error envelope: {ok:false, tool, action, error:{code,message}, timestamp}.
+4986:  80 | NSDictionary *noff_json_error(NSString *tool, NSString *action,
+4987:     |              |- warning: pointer is missing a nullability type specifier (_Nonnull, _Nullable, or _Null_unspecified)
+4988:     |              |- note: insert '_Nullable' if the pointer may be null
+4989:     |              `- note: insert '_Nonnull' if the pointer should never be null
+4990:  81 |                                NSString *code, NSString *message);
+4991:  82 | 
+6139:     static let shared = SkillFilesystemNotifier()
+6140:                ^
+6141: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Providers/Voice/VoiceOutputPlayer.swift:597:80: warning: main actor-isolated static property 'synthRetriesSameText' can not be referenced from a nonisolated autoclosure; this is an error in the Swift 6 language mode
+6142:                 VoiceLog.log("TTS synth retry #\(seq) attempt \(attempt + 1)/\(synthRetriesSameText + 1) failed: \(error.localizedDescription)")
+6143:                                                                                ^
+6144: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Providers/Voice/VoiceOutputPlayer.swift:250:16: note: static property declared here
+6145:     static let synthRetriesSameText = 2
+6146:                ^
+6147: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Providers/Voice/VoiceOutputPlayer.swift:591:28: warning: main actor-isolated static property 'synthRetriesSameText' cannot be accessed from outside of the actor; this is an error in the Swift 6 language mode
+6148:         for attempt in 0...synthRetriesSameText {
+6453:     cd /
+6454:     builtin-precompileModule /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-4TBX01X31XHLCIZSQY90I8LI4.scan
+6455: 
+6456: ScanDependencies /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Shared/ObjCExceptionCatcher.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Minis' from project 'Minis')
+6457:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+6458:     
+6459:     Using response file: /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+6460:     
+6461:     builtin-ScanDependencies -o /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.o.scan -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c -ivfsstatcache /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -target arm64-apple-ios16.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Werror\=return-type -Wdocumentation -Wunreachable-code -Wquoted-include-in-framework-header -Wno-implicit-atomic-properties -Werror\=deprecated-objc-isa-usage -Wno-objc-interface-ivars -Werror\=objc-root-class -Wno-arc-repeated-use-of-weak -Wimplicit-retain-self -Wduplicate-method-match -Wno-missing-braces -Wparentheses -Wswitch -Wunused-function -Wno-unused-label -Wno-unused-parameter -Wunused-variable -Wunused-value -Wempty-body -Wuninitialized -Wconditional-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wconstant-conversion -Wint-conversion -Wbool-conversion -Wenum-conversion -Wno-float-conversion -Wnon-literal-null-conversion -Wobjc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wundeclared-selector -Wdeprecated-implementations -Wno-implicit-fallthrough -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Wno-sign-conversion -Winfinite-recursion -Wcomma -Wblock-capture-autoreleasing -Wstrict-prototypes -Wno-semicolon-before-method-body -Wunguarded-availability @/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp -MMD -MT dependencies -MF /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.d --serialize-diagnostics /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.dia -c /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Shared/ObjCExceptionCatcher.m -o /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.o
+6462: 
+6463: PrecompileModule /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-20K3FQ90A94N5XBA3M93DM44.scan
+6464:     cd /
+6465:     builtin-precompileModule /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-20K3FQ90A94N5XBA3M93DM44.scan
+6466: 
+6467: ScanDependencies /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/NotificationOffload.o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/NotificationOffload.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Minis' from project 'Minis')
+7001:       |                                                       _Nonnull 
+7002: 27 warnings generated.
+7003: 
+7004: CompileC /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Shared/ObjCExceptionCatcher.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Minis' from project 'Minis')
+7005:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+7006:     
+7007:     Using response file: /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+7008:     
+7009:     /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c -ivfsstatcache /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -target arm64-apple-ios16.0 -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Werror\=return-type -Wdocumentation -Wunreachable-code -Wquoted-include-in-framework-header -Wno-implicit-atomic-properties -Werror\=deprecated-objc-isa-usage -Wno-objc-interface-ivars -Werror\=objc-root-class -Wno-arc-repeated-use-of-weak -Wimplicit-retain-self -Wduplicate-method-match -Wno-missing-braces -Wparentheses -Wswitch -Wunused-function -Wno-unused-label -Wno-unused-parameter -Wunused-variable -Wunused-value -Wempty-body -Wuninitialized -Wconditional-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wconstant-conversion -Wint-conversion -Wbool-conversion -Wenum-conversion -Wno-float-conversion -Wnon-literal-null-conversion -Wobjc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wundeclared-selector -Wdeprecated-implementations -Wno-implicit-fallthrough -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Wno-sign-conversion -Winfinite-recursion -Wcomma -Wblock-capture-autoreleasing -Wstrict-prototypes -Wno-semicolon-before-method-body -Wunguarded-availability @/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp -MMD -MT dependencies -MF /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.d --serialize-diagnostics /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.dia -c /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/Shared/ObjCExceptionCatcher.m -o /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/ObjCExceptionCatcher.o
+7010: 
+7011: CompileC /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/NativeOffloadUtils.o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/NativeOffloadUtils.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Minis' from project 'Minis')
+7012:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+7013:     
+7014:     Using response file: /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+7015:     
+11012: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/HealthKit.framework/Headers/HKTypeIdentifiers.h:354:42: note: 'HKCategoryTypeIdentifierAudioExposureEvent' has been explicitly marked deprecated here
+11013:   354 | HK_EXTERN HKCategoryTypeIdentifier const HKCategoryTypeIdentifierAudioExposureEvent API_DEPRECATED_WITH_REPLACEMENT("HKCategoryTypeIdentifierEnvironmentalAudioExposureEvent", ios(13.0, 14.0), watchos(6.0, 7.0));
+11014:       |                                          ^
+11015: /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/HealthKitOffload.m:3447:30: warning: 'dateOfBirthWithError:' is deprecated: first deprecated in iOS 10.0 [-Wdeprecated-declarations]
+11016:  3447 |         NSDate *dob = [store dateOfBirthWithError:&err];
+11017:       |                              ^~~~~~~~~~~~~~~~~~~~
+11018:       |                              dateOfBirthComponentsWithError
+11019: In module 'HealthKit' imported from /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/HealthKitOffload.m:12:
+11020: /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk/System/Library/Frameworks/HealthKit.framework/Headers/HKHealthStore.h:223:1: note: 'dateOfBirthWithError:' has been explicitly marked deprecated here
+11021:   223 | - (nullable NSDate *)dateOfBirthWithError:(NSError **)error API_DEPRECATED_WITH_REPLACEMENT("dateOfBirthComponentsWithError:", ios(8.0, 10.0), watchos(2.0, 3.0));
+11022:       | ^
+11023: 30 warnings generated.
+11024: 
+11025: CompileC /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/Objects-normal/arm64/DeviceOffload.o /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios/NativeOffloads/DeviceOffload.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Minis' from project 'Minis')
+11026:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+11027:     
+17145:     export REZ_OBJECTS_DIR\=/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Intermediates.noindex/Minis.build/Release-iphoneos/Minis.build/ResourceManagerResources/Objects
+17146:     export REZ_SEARCH_PATHS\=/Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos\ 
+17147:     export RPATH_ORIGIN\=@loader_path
+17148:     export RUNTIME_EXCEPTION_ALLOW_DYLD_ENVIRONMENT_VARIABLES\=NO
+17149:     export RUNTIME_EXCEPTION_ALLOW_JIT\=NO
+17150:     export RUNTIME_EXCEPTION_ALLOW_UNSIGNED_EXECUTABLE_MEMORY\=NO
+17151:     export RUNTIME_EXCEPTION_DEBUGGING_TOOL\=NO
+17152:     export RUNTIME_EXCEPTION_DISABLE_EXECUTABLE_PAGE_PROTECTION\=NO
+17153:     export RUNTIME_EXCEPTION_DISABLE_LIBRARY_VALIDATION\=NO
+17154:     export SCANNING_PCM_KEEP_CACHE_DIRECTORY\=YES
+17155:     export SCAN_ALL_SOURCE_FILES_FOR_INCLUDES\=NO
+17156:     export SCRIPTS_FOLDER_PATH\=Minis.app/Scripts
+17157:     export SCRIPT_INPUT_FILE_COUNT\=0
+17158:     export SCRIPT_INPUT_FILE_LIST_COUNT\=0
+17159:     export SCRIPT_OUTPUT_FILE_COUNT\=0
+17591: /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app/th.lproj/nlu.appintents/fdcfa89c6ca36fc6f8f3e8ee964a9d96.version
+17592: 
+17593: 
+17594: RegisterExecutionPolicyException /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app (in target 'Minis' from project 'Minis')
+17595:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+17596:     builtin-RegisterExecutionPolicyException /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app
+17597: 
+17598: Validate /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app (in target 'Minis' from project 'Minis')
+17599:     cd /Users/runner/work/minis-mod-kit/minis-mod-kit/upstream/src/ios
+17600:     builtin-validationUtility /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+17601: 
+17602: Touch /Users/runner/work/minis-mod-kit/minis-mod-kit/dd/Build/Products/Release-iphoneos/Minis.app (in target 'Minis' from project 'Minis')
+
+## build/diagnostics/47823843201/reverse-tools-logs-5/pdg-smoke.txt
+13: INFO: Recovering local variables (afva@@@F)
+14: INFO: Type matching analysis for all functions (aaft)
+15: INFO: Propagate noreturn information (aanr)
+16: INFO: Integrate dwarf function information
+17: INFO: Use -AA or aaaa to perform additional experimental analysis
+18: INFO: Finding xrefs in noncode sections (e anal.in=io.maps.x; aav)
+19: WARN: Skipping aav because base address is zero. Use -B 0x800000 or aav0
+20: 
+21: int32_t dbg.reverse_probe(int32_t param_1)
+22: 
+23: {
+24:     //int reverse_probe(int x);
+25:     return param_1 + 0x2a;
+26: }
+27: 
+
+## build/diagnostics/47823843201/reverse-tools-logs-5/provenance.txt
+85: radare2-libs-5.9.8-r0
+86: readline-8.2.13-r0
+87: scanelf-1.3.8-r1
+88: sqlite-3.48.0-r4
+89: sqlite-libs-3.48.0-r4
+90: ssl_client-1.37.0-r8
+91: xxhash-dev-0.8.2-r2
+92: xz-5.8.5-r0
+93: xz-dev-5.8.5-r0
+94: xz-libs-5.8.5-r0
+95: zlib-1.4-r0
+96: zlib-dev-1.4-r0
+97: zstd-1.6.0-r1
+98: zstd-dev-1.6.0-r1
+99: zstd-libs-1.6.0-r1
+
+## build/diagnostics/47823843201/reverse-tools-logs-5/reverse-build.log
+623: (25/31) Purging mpc1 (1.3.1-r1)
+624: (26/31) Purging mpfr4 (4.2.1-r0)
+625: (27/31) Purging musl-dev (1.2.5-r12)
+626: (28/31) Purging pcre2 (10.43-r1)
+627: (29/31) Purging xxhash-dev (0.8.2-r2)
+628: (30/31) Purging gmp (6.3.0-r2)
+629: (31/31) Purging pkgconf (2.3.0-r0)
+630: Executing busybox-1.37.0-r8.trigger
+631: OK: 346 MiB in 63 packages
+632: WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.21/main: No such file or directory
+633: WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.21/community: No such file or directory
+634: + docker export -o /home/runner/work/minis-mod-kit/minis-mod-kit/guest-build/deps/.cache/reverse-2brdg8qt/reverse-rootfs.tar 6dc336b0cb870f951142c3e36969bf54f5a08765354dae064b3ace9fea8e10c2
+635: + docker cp 6dc336b0cb870f951142c3e36969bf54f5a08765354dae064b3ace9fea8e10c2:/usr/share/reverse-tools/. /home/runner/work/minis-mod-kit/minis-mod-kit/logs
+636: + docker rm -f 6dc336b0cb870f951142c3e36969bf54f5a08765354dae064b3ace9fea8e10c2
+637: 6dc336b0cb870f951142c3e36969bf54f5a08765354dae064b3ace9fea8e10c2
+
+## build/diagnostics/47823843201/reverse-tools-logs-5/runtime-packages.txt
+49: py3-setuptools-pyc-70.3.0-r0
+50: pyc-3.12.16-r0
+51: python3-3.12.16-r0
+52: python3-pyc-3.12.16-r0
+53: python3-pycache-pyc0-3.12.16-r0
+54: radare2-5.9.8-r0
+55: radare2-libs-5.9.8-r0
+56: readline-8.2.13-r0
+57: scanelf-1.3.8-r1
+58: sqlite-3.48.0-r4
+59: sqlite-libs-3.48.0-r4
+60: ssl_client-1.37.0-r8
+61: xz-libs-5.8.5-r0
+62: zlib-1.4-r0
+63: zstd-libs-1.6.0-r1
+
+## build/diagnostics/47823843201/reverse-tools-logs-5/runtime-smoke.txt
+89: WARN: Relocs has not been applied. Please use `-e bin.relocs.apply=true` or `-e bin.cache=true` next time
+90: Usage:[33m pdg  # Native Ghidra decompiler plugin[0m
+91: | [37mpdg[33m           [32m# Decompile current function with the Ghidra decompiler[0m
+92: | [37mpdg*[33m          [32m# Decompiled code is returned to r2 as comment[0m
+93: | [37mpdga[33m          [32m# Side by side two column disasm and decompilation[0m
+94: | [37mpdgd[33m          [32m# Dump the debug XML Dump[0m
+95: | [37mpdgj[33m          [32m# Dump the current decompiled function as JSON[0m
+96: | [37mpdgo[33m          [32m# Decompile current function side by side with offsets[0m
+97: | [37mpdgp[33m          [32m# Switch to RAsm and RAnal plugins driven by SLEIGH from Ghidra[0m
+98: | [37mpdgs[33m          [32m# Display loaded Sleigh Languages (alias for pdgL)[0m
+99: | [37mpdgsd[33m N       [32m# Disassemble N instructions with Sleigh and print pcode[0m
+100: | [37mpdgss[33m         [32m# Display automatically matched Sleigh Language ID[0m
+101: | [37mpdgx[33m          [32m# Dump the XML of the current decompiled function[0m
+102: [32mEnvironment:[0m
+103: | [37m%SLEIGHHOME[33m   [32m# Path to ghidra sleigh directory (same as r2ghidra.sleighhome)[0m
