@@ -121,6 +121,10 @@ jobs:
           (cd upstream && ./deps/prepare_alpine_rootfs.sh) 2>&1 | tee logs/rootfs.log
       - name: Rclone
         if: steps.native-cache.outputs.cache-hit != 'true'
+        env:
+          # The pinned 2025 JSON module aliases APIs removed by Go 1.27.
+          # Compile its own implementation instead of encoding/json/v2 aliases.
+          GOEXPERIMENT: nojsonv2
         run: |
           set -euo pipefail
           (cd upstream && ./deps/build_rclone_ios.sh) 2>&1 | tee logs/rclone.log
