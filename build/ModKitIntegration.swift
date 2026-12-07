@@ -2,7 +2,11 @@ import Foundation
 import SwiftUI
 
 @MainActor enum ModKitRuntime {
-    static let host = MMKHostAccessManager.shared
+    static let host: MMKHostAccessManager = {
+        let manager = MMKHostAccessManager.shared
+        MMKHostGuestMounts.shared.configure(manager)
+        return manager
+    }()
     static let terminal = MMKTerminalSettings()
     static let analysis = MMKAnalysisSettings()
     static let context = MMKContextWindowSettings()
@@ -57,7 +61,92 @@ import SwiftUI
         }.navigationTitle("思维注入")
     }
 }
+// Host grants are queued on the main actor; kernel work runs on the coordinator.
+// No semaphore or synchronous shell wait may be used from applyGrants.
+@MainActor private final class MMKHostGuestMounts {
+    static let shared = MMKHostGuestMounts()
+    private var desired: [ISHExecutionCoordinator.ExternalMountSpec] = []
+    private var active: [ISHExecutionCoordinator.ExternalMountSpec] = []
+    private var pending: Task<Void, Error>?
+
+    func configure(_ manager: MMKHostAccessManager) {
+        manager.applyGrants = { [weak self, weak manager] locations, grants in
+            guard let self, let manager else { return }
+            self.enqueue(locations: locations, grants: grants, manager: manager)
+        }
+        enqueue(locations: manager.locations, grants: manager.mounted, manager: manager)
+    }
+
+    private func enqueue(locations: [MMKHostLocation], grants: [String: MMKHostMountPermission], manager: MMKHostAccessManager) {
+        desired = locations.compactMap { location in
+            guard let permission = grants[location.key] else { return nil }
+            return ISHExecutionCoordinator.ExternalMountSpec(
+                linuxDir: "/var/minis/host/" + location.key,
+                hostPath: manager.resolvedPath(location), readOnly: permission == .readOnly)
+        }
+        let previous = pending
+        pending = Task {
+            _ = try? await previous?.value
+            // Settings can grant access before the first shell boots iSH.
+            while !ISHKernel.shared.isBooted {
+                try Task.checkCancellation()
+                if desired.isEmpty && active.isEmpty { return }
+                try await Task.sleep(nanoseconds: 250_000_000)
+            }
+            // Read the latest desired state, not a pre-boot grant snapshot.
+            let target = desired
+            for old in active where !target.contains(where: {
+                $0.linuxDir == old.linuxDir && $0.hostPath == old.hostPath && $0.readOnly == old.readOnly
+            }) {
+                try await ISHExecutionCoordinator.shared.modKitUnmountHost(old.linuxDir)
+                active.removeAll { $0.linuxDir == old.linuxDir }
+            }
+            for entry in target where !active.contains(where: { $0.linuxDir == entry.linuxDir }) {
+                try await ISHExecutionCoordinator.shared.modKitMountHost(entry)
+                active.append(entry)
+            }
+        }
+    }
+
+    func synchronize() async throws { try await pending?.value }
+}
+
+extension ISHExecutionCoordinator {
+    fileprivate func modKitMountHost(_ entry: ExternalMountSpec) throws {
+        guard ISHKernel.shared.isBooted else { throw ISHCoordinatorError.kernelNotBooted }
+        // mkdir on the host alone misses fakefs meta.db. Register only the
+        // empty parent directories, never recursively scan a granted host root.
+        let empty = FileManager.default.temporaryDirectory.appendingPathComponent("ModKitHostMetadata", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+        for parent in ["/var", "/var/minis", "/var/minis/host"] {
+            let data = RootfsManager.shared.dataPath.appendingPathComponent(String(parent.dropFirst()), isDirectory: true)
+            try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
+            registerFakefsMetadataRecursively(for: empty, linuxPrefix: parent)
+        }
+        let result = ISHKernel.shared.bindMountPath(entry.linuxDir, toHostPath: entry.hostPath, readOnly: entry.readOnly)
+        guard result == 0 else {
+            throw NSError(domain: "ModKitHostMount", code: Int(result), userInfo: [NSLocalizedDescriptionKey: "bind \(entry.linuxDir) -> \(entry.hostPath) failed: \(result)"])
+        }
+    }
+
+    fileprivate func modKitUnmountHost(_ path: String) throws {
+        let result = ISHKernel.shared.bindUnmountPath(path)
+        guard result == 0 else {
+            throw NSError(domain: "ModKitHostMount", code: Int(result), userInfo: [NSLocalizedDescriptionKey: "unmount \(path) failed: \(result)"])
+        }
+    }
+}
+
 extension AIChatViewModel {
+    @MainActor private func modKitPrepareHostGuest() async throws {
+        // Boots iSH and establishes existing shared mounts without blocking MainActor.
+        let result = try await executeCommand(":", timeout:30, lineCallback:{_ in})
+        guard result.exitCode == 0 else {
+            throw NSError(domain:"ModKitHostMount", code:result.exitCode, userInfo:[NSLocalizedDescriptionKey:result.output])
+        }
+        try await MMKHostGuestMounts.shared.synchronize()
+    }
+
     @MainActor func modKitExecute(name: String, args: [String: Any]) async throws -> String {
         func need(_ key: String) throws -> String { guard let value=args[key] as? String,!value.isEmpty else { throw MMKReverseAnalysisError.invalidArgument }; return value }
         if name == "github" {
@@ -66,18 +155,46 @@ extension AIChatViewModel {
             return String(decoding:try JSONSerialization.data(withJSONObject:value,options:[.prettyPrinted,.fragmentsAllowed]),as:UTF8.self)
         }
         if name == "host_access" {
-            if args["action"] as? String == "list" { return ModKitRuntime.host.locations.map { "\($0.key): \($0.path) granted=\(ModKitRuntime.host.isAllowed($0))" }.joined(separator:"\n") }
+            _ = ModKitRuntime.host
+            if args["action"] as? String == "list" {
+                try await modKitPrepareHostGuest()
+                return ModKitRuntime.host.locations.map {
+                    "\($0.key): \($0.path) granted=\(ModKitRuntime.host.isAllowed($0)) guest=/var/minis/host/\($0.key)"
+                }.joined(separator:"\n")
+            }
             let location: MMKHostLocation
             if let path=args["path"] as? String { location=try ModKitRuntime.host.addCustomLocation(path:path) }
             else { guard let found=ModKitRuntime.host.locations.first(where:{$0.key == args["location"] as? String}) else { throw MMKReverseAnalysisError.invalidArgument }; location=found }
-            return ModKitRuntime.host.requestAccess(location,requester:"AI") ? "已授权" : "访问尚未授权；请在设置 → 扩展功能 → 宿主访问处理请求后重试。"
+            guard ModKitRuntime.host.requestAccess(location,requester:"AI") else {
+                return "访问尚未授权；请在设置 → 扩展功能 → 宿主访问处理请求后重试。"
+            }
+            try await modKitPrepareHostGuest()
+            return "已授权并挂载：/var/minis/host/" + location.key
         }
         if name == "host_file" {
-            let api=MMKHostFileAccess(manager:ModKitRuntime.host,deliveryDirectory:FileManager.default.temporaryDirectory.appendingPathComponent("ModKitDelivery")); let path=try need("path")
-            switch try need("action") {
+            _ = ModKitRuntime.host
+            try await modKitPrepareHostGuest()
+            let action = try need("action")
+            let deliveryName = "ModKitDelivery/" + UUID().uuidString
+            let deliveryHost = Self.minisSharedPersistentDir.appendingPathComponent(deliveryName, isDirectory: true)
+            let deliveryGuest = Self.minisSharedLinuxDir + "/" + deliveryName
+            if action == "read" || action == "deliver" {
+                // Create guest parents through the coordinator (including meta.db).
+                let result = try await executeCommand("mkdir -p '" + deliveryGuest + "'", timeout:30, lineCallback:{_ in})
+                guard result.exitCode == 0 else {
+                    throw NSError(domain:"ModKitHostDelivery", code:result.exitCode, userInfo:[NSLocalizedDescriptionKey:result.output])
+                }
+            }
+            let api=MMKHostFileAccess(manager:ModKitRuntime.host,deliveryDirectory:deliveryHost)
+            let path=try need("path")
+            func guestCopy(_ url: URL) async -> String {
+                await ISHExecutionCoordinator.shared.registerFakefsMetadataRecursively(for:deliveryHost, linuxPrefix:deliveryGuest)
+                return deliveryGuest + "/" + url.lastPathComponent
+            }
+            switch action {
             case "ls":return String(decoding:try JSONEncoder().encode(api.list(path)),as:UTF8.self)
-            case "read":switch try api.read(path) { case .text(let text):return text; case .delivered(let url,let size):return "Host copy: \(url.path) (\(size) bytes); not mapped into guest automatically." }
-            case "deliver":return try api.deliver(path).path
+            case "read":switch try api.read(path) { case .text(let text):return text; case .delivered(let url,let size):return "Guest copy: \(await guestCopy(url)) (\(size) bytes)" }
+            case "deliver":return await guestCopy(try api.deliver(path))
             case "write":try api.write(path,content:try need("content"));return "已写入"
             case "rm":try api.remove(path);return "已删除"
             default:throw MMKReverseAnalysisError.invalidArgument
