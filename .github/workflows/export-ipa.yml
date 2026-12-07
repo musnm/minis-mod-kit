@@ -18,7 +18,15 @@ jobs:
           gh run download 47823843201 --name OpenMinis-integrated-unsigned --dir compiled
           cd compiled
           test -s OpenMinis-integrated-unsigned.ipa
-          sha256sum -c SHA256SUMS
+          python3 - <<'PY'
+          import hashlib,pathlib
+          p=pathlib.Path('OpenMinis-integrated-unsigned.ipa')
+          expected=pathlib.Path('SHA256SUMS').read_text().split()[0]
+          with p.open('rb') as f: actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==expected,(expected,actual)
+          pathlib.Path('SHA256SUMS').write_text(actual+'  '+p.name+'\n')
+          print('Verified:',actual)
+          PY
           gh release view integrated-build-5 >/dev/null 2>&1 || gh release create integrated-build-5 --title 'OpenMinis integrated build 5' --notes 'Unsigned IPA built from OpenMinis 1a71df0f381cefde80bf912b723de6f9831bc177 with minis-mod-kit 162bbd15206a318ec438ee5f80b3b92ca2161cc4. Build succeeded; device runtime not tested.'
           gh release upload integrated-build-5 OpenMinis-integrated-unsigned.ipa SHA256SUMS --clobber
           ls -lh OpenMinis-integrated-unsigned.ipa
