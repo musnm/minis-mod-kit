@@ -1,0 +1,85 @@
+
+## build/diagnostics/47821546821/reverse-tools-logs-4/pdg-smoke.txt
+13: INFO: Recovering local variables (afva@@@F)
+14: INFO: Type matching analysis for all functions (aaft)
+15: INFO: Propagate noreturn information (aanr)
+16: INFO: Integrate dwarf function information
+17: INFO: Use -AA or aaaa to perform additional experimental analysis
+18: INFO: Finding xrefs in noncode sections (e anal.in=io.maps.x; aav)
+19: WARN: Skipping aav because base address is zero. Use -B 0x800000 or aav0
+20: 
+21: int32_t dbg.reverse_probe(int32_t param_1)
+22: 
+23: {
+24:     //int reverse_probe(int x);
+25:     return param_1 + 0x2a;
+26: }
+27: 
+
+## build/diagnostics/47821546821/reverse-tools-logs-4/provenance.txt
+85: radare2-libs-5.9.8-r0
+86: readline-8.2.13-r0
+87: scanelf-1.3.8-r1
+88: sqlite-3.48.0-r4
+89: sqlite-libs-3.48.0-r4
+90: ssl_client-1.37.0-r8
+91: xxhash-dev-0.8.2-r2
+92: xz-5.8.5-r0
+93: xz-dev-5.8.5-r0
+94: xz-libs-5.8.5-r0
+95: zlib-1.4-r0
+96: zlib-dev-1.4-r0
+97: zstd-1.6.0-r1
+98: zstd-dev-1.6.0-r1
+99: zstd-libs-1.6.0-r1
+
+## build/diagnostics/47821546821/reverse-tools-logs-4/reverse-build.log
+623: (25/31) Purging mpc1 (1.3.1-r1)
+624: (26/31) Purging mpfr4 (4.2.1-r0)
+625: (27/31) Purging musl-dev (1.2.5-r12)
+626: (28/31) Purging pcre2 (10.43-r1)
+627: (29/31) Purging xxhash-dev (0.8.2-r2)
+628: (30/31) Purging gmp (6.3.0-r2)
+629: (31/31) Purging pkgconf (2.3.0-r0)
+630: Executing busybox-1.37.0-r8.trigger
+631: OK: 346 MiB in 63 packages
+632: WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.21/main: No such file or directory
+633: WARNING: opening from cache https://dl-cdn.alpinelinux.org/alpine/v3.21/community: No such file or directory
+634: + docker export -o /home/runner/work/minis-mod-kit/minis-mod-kit/guest-build/deps/.cache/reverse-k02j64wn/reverse-rootfs.tar 12ff0248afe87ba94ec7d53f035c525f39066fbbd88d5cf450b0e2963e74b452
+635: + docker cp 12ff0248afe87ba94ec7d53f035c525f39066fbbd88d5cf450b0e2963e74b452:/usr/share/reverse-tools/. /home/runner/work/minis-mod-kit/minis-mod-kit/logs
+636: + docker rm -f 12ff0248afe87ba94ec7d53f035c525f39066fbbd88d5cf450b0e2963e74b452
+637: 12ff0248afe87ba94ec7d53f035c525f39066fbbd88d5cf450b0e2963e74b452
+
+## build/diagnostics/47821546821/reverse-tools-logs-4/runtime-packages.txt
+49: py3-setuptools-pyc-70.3.0-r0
+50: pyc-3.12.16-r0
+51: python3-3.12.16-r0
+52: python3-pyc-3.12.16-r0
+53: python3-pycache-pyc0-3.12.16-r0
+54: radare2-5.9.8-r0
+55: radare2-libs-5.9.8-r0
+56: readline-8.2.13-r0
+57: scanelf-1.3.8-r1
+58: sqlite-3.48.0-r4
+59: sqlite-libs-3.48.0-r4
+60: ssl_client-1.37.0-r8
+61: xz-libs-5.8.5-r0
+62: zlib-1.4-r0
+63: zstd-libs-1.6.0-r1
+
+## build/diagnostics/47821546821/reverse-tools-logs-4/runtime-smoke.txt
+89: WARN: Relocs has not been applied. Please use `-e bin.relocs.apply=true` or `-e bin.cache=true` next time
+90: Usage:[33m pdg  # Native Ghidra decompiler plugin[0m
+91: | [37mpdg[33m           [32m# Decompile current function with the Ghidra decompiler[0m
+92: | [37mpdg*[33m          [32m# Decompiled code is returned to r2 as comment[0m
+93: | [37mpdga[33m          [32m# Side by side two column disasm and decompilation[0m
+94: | [37mpdgd[33m          [32m# Dump the debug XML Dump[0m
+95: | [37mpdgj[33m          [32m# Dump the current decompiled function as JSON[0m
+96: | [37mpdgo[33m          [32m# Decompile current function side by side with offsets[0m
+97: | [37mpdgp[33m          [32m# Switch to RAsm and RAnal plugins driven by SLEIGH from Ghidra[0m
+98: | [37mpdgs[33m          [32m# Display loaded Sleigh Languages (alias for pdgL)[0m
+99: | [37mpdgsd[33m N       [32m# Disassemble N instructions with Sleigh and print pcode[0m
+100: | [37mpdgss[33m         [32m# Display automatically matched Sleigh Language ID[0m
+101: | [37mpdgx[33m          [32m# Dump the XML of the current decompiled function[0m
+102: [32mEnvironment:[0m
+103: | [37m%SLEIGHHOME[33m   [32m# Path to ghidra sleigh directory (same as r2ghidra.sleighhome)[0m
