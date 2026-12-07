@@ -1,0 +1,39 @@
+name: Extract build diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        required: true
+        default: '47795467657'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract diagnostics
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p downloaded build/diagnostics
+          gh run download "$RUN_ID" --name integration-logs-3 --dir downloaded
+          python3 - <<'PY'
+          import pathlib,os
+          root=pathlib.Path('downloaded')
+          parts=[]
+          for f in root.rglob('*'):
+              if f.is_file() and (f.name=='ish.log' or 'meson' in str(f)):
+                  text=f.read_text(errors='replace')
+                  parts.append('\n## '+str(f)+'\n'+text[-22000:])
+          if not parts: raise SystemExit('No iSH diagnostics found')
+          pathlib.Path('build/diagnostics/ish-latest.txt').write_text('\n'.join(parts))
+          PY
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add build/diagnostics/ish-latest.txt
+          git commit -m "Record failed iSH build diagnostics" || true
+          git push
