@@ -1,0 +1,126 @@
+name: OpenMinis integrated IPA
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: OpenMinis commit or branch
+        default: 1a71df0f381cefde80bf912b723de6f9831bc177
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: integrated-ipa-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenMinis/OpenMinis
+          ref: ${{ inputs.upstream_ref }}
+          submodules: recursive
+          path: upstream
+      - name: Toolchain and provenance
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+          xcodebuild -version | tee logs/xcode.txt
+          git -C upstream rev-parse HEAD > logs/upstream-sha.txt
+          git -C kit rev-parse HEAD > logs/kit-sha.txt
+          brew install ninja llvm libarchive pkg-config go
+          python3 -m venv "$RUNNER_TEMP/build-tools"
+          "$RUNNER_TEMP/build-tools/bin/pip" install meson
+          echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix llvm)/bin" >> "$GITHUB_PATH"
+          gem install --user-install xcodeproj --no-document
+          cp upstream/src/ios/Configs/ProviderCustomization.xcconfig.example upstream/src/ios/Configs/ProviderCustomization.xcconfig
+      - name: Integration preflight
+        run: |
+          set -euo pipefail
+          python3 kit/build/integrate_latest.py --upstream upstream --repo kit 2>&1 | tee logs/integration.log
+          git -C upstream diff --stat | tee logs/patch-stat.txt
+          git -C upstream diff > logs/upstream.patch
+      - name: Compile reconstructed packages
+        run: |
+          set -euo pipefail
+          for package in features/03-host-access/reconstruction features/05-reverse-toolchain/reconstruction features/07-persona-injection/reconstruction features/15-github-connection features/16-terminal features/17-context-window; do
+            label=$(echo "$package" | tr '/' '_')
+            swift build --package-path "kit/$package" 2>&1 | tee "logs/package-$label.log"
+          done
+      - name: Metal compiler
+        run: |
+          set -euo pipefail
+          xcodebuild -downloadComponent MetalToolchain 2>&1 | tee logs/metal.log
+          xcrun -sdk iphoneos metal --version
+      - name: Native dependencies cache
+        id: native-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            upstream/deps/lame-build
+            upstream/deps/frameworks
+            upstream/deps/libs
+            upstream/deps/include
+            upstream/deps/resources
+          key: native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('upstream/deps/build_*.sh', 'upstream/deps/prepare_alpine_rootfs.sh', 'upstream/.gitmodules', 'upstream/deps/rclone-mobile/go.sum') }}-v2
+      - name: LAME
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          (cd upstream && ./deps/build_lame.sh) 2>&1 | tee logs/lame.log
+      - name: FFmpeg
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          (cd upstream && ./deps/build_ffmpeg.sh) 2>&1 | tee logs/ffmpeg.log
+      - name: iSH
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          (cd upstream && ./deps/build_ish.sh) 2>&1 | tee logs/ish.log
+      - name: Alpine rootfs
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          (cd upstream && ./deps/prepare_alpine_rootfs.sh) 2>&1 | tee logs/rootfs.log
+      - name: Rclone
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          (cd upstream && ./deps/build_rclone_ios.sh) 2>&1 | tee logs/rclone.log
+      - name: Build integrated iOS app
+        run: |
+          set -euo pipefail
+          xcodebuild -project upstream/src/ios/Minis.xcodeproj -scheme Minis -configuration Release -destination 'generic/platform=iOS' -derivedDataPath dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build 2>&1 | tee logs/xcodebuild.log
+      - name: Package unsigned IPA and integrated source
+        run: |
+          set -euo pipefail
+          mkdir -p out/Payload
+          app=$(find dd/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$app"
+          cp -R "$app" out/Payload/
+          (cd out && zip -qry OpenMinis-integrated-unsigned.ipa Payload)
+          shasum -a 256 out/OpenMinis-integrated-unsigned.ipa > out/SHA256SUMS
+          tar --exclude=.git --exclude=deps --exclude=.build -czf out/integrated-ios-source.tar.gz -C upstream src/ios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-logs-${{ github.run_number }}
+          path: logs
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenMinis-integrated-unsigned
+          path: |
+            out/OpenMinis-integrated-unsigned.ipa
+            out/SHA256SUMS
+            out/integrated-ios-source.tar.gz
+          retention-days: 14
