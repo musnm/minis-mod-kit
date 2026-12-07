@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import argparse,pathlib,re,json
+import argparse,pathlib,re,json,subprocess,sys
 p=argparse.ArgumentParser();p.add_argument('--upstream',required=True);p.add_argument('--repo',required=True);a=p.parse_args()
 u=pathlib.Path(a.upstream);k=pathlib.Path(a.repo);ios=u/'src/ios'
 modules=['03-host-access/reconstruction','05-reverse-toolchain/reconstruction','07-persona-injection/reconstruction','15-github-connection','16-terminal','17-context-window']
@@ -9,7 +9,6 @@ for module in modules:
  files += list((root/'Sources').rglob('*.swift')) if (root/'Sources').exists() else [root/'PersonaEngine.swift']
 texts={str(f):f.read_text() for f in files};names=set()
 for s in texts.values():names.update(re.findall(r'\b(?:struct|class|enum|protocol)\s+(\w+)',s))
-# Prefix only Swift code tokens outside comments/string literals.
 pattern=re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\b(?:'+ '|'.join(sorted(names,key=len,reverse=True))+r')\b')
 def convert(s):
  s=pattern.sub(lambda m:'MMK'+m[0] if m[0] in names else m[0],s)
@@ -20,7 +19,6 @@ def convert(s):
 pbx=(ios/'Minis.xcodeproj/project.pbxproj').read_text()
 assert 'PBXFileSystemSynchronizedRootGroup' in pbx and 'AA0838CB2F3CA8A900049557 /* Terminal */' in pbx and 'path = iSH;' in pbx
 assert 'fileSystemSynchronizedGroups = (\n\t\t\t\tAA0838CB2F3CA8A900049557 /* Terminal */' in pbx
-# Existing synchronized root belongs to Minis target, no duplicate PBX entries needed.
 dest=ios/'iSH/Terminal/ModKit';dest.mkdir(parents=True,exist_ok=True)
 for f in dest.glob('*.swift'):f.unlink()
 for i,(file,s) in enumerate(texts.items()):(dest/(str(i)+'_'+pathlib.Path(file).name)).write_text(convert(s))
@@ -52,5 +50,6 @@ s=s[:start]+'''    func resolvedContextWindow(for model: LLMModel) -> (window: I
     }
 '''+s[end:];f.write_text(s)
 patch('Agent/Chat/AIChatViewModel+Compaction.swift','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {\n        if !ModKitRuntime.context.resolve(modelWindow: 0, session: sessionId).autoCompactEnabled { return .ok }')
-report={'modules':modules,'files':len(files)+1,'source_directory':str(dest),'upstream_policy':'preserved','limitations':['No system-root implementation','Reverse tool installation not bundled','No guest mapping for host delivery yet','Persona localReceipt not integrated']}
+subprocess.run([sys.executable,str(k/'build/complete_feature_hooks.py'),'--upstream',str(u),'--repo',str(k)],check=True)
+report={'modules':modules,'files':len(list(dest.glob('*.swift'))),'source_directory':str(dest),'upstream_policy':'preserved','limitations':['System-root backend pending','Reverse tools packaging pending','Guest mount integration pending']}
 print(json.dumps(report,indent=2))
