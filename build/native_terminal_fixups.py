@@ -7,3 +7,4 @@ kit=pathlib.Path(__file__).parent.parent
 subprocess.run([sys.executable,str(kit/'build/persona_editor_fixups.py'),str(root)],check=True)
 subprocess.run([sys.executable,str(kit/'build/install_app_catalog.py'),str(root),str(kit)],check=True)
 subprocess.run([sys.executable,str(kit/'build/install_host_write_approval.py'),str(root)],check=True)
+subprocess.run([sys.executable,str(kit/'build/merge_modkit_entitlements.py'),str(root),str(kit)],check=True)
