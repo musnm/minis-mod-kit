@@ -145,16 +145,16 @@ jobs:
             for f in lame ffmpeg ish rootfs rclone brew; do
               if [ -f "$LOGDIR/$f.log" ]; then
                 echo "## $f.log（尾部 60 行）"
-                echo '\`\`\`'
+                echo '```'
                 tail -60 "$LOGDIR/$f.log"
-                echo '\`\`\`'
+                echo '```'
               fi
             done
             if [ -f "$GITHUB_WORKSPACE/build.log" ]; then
               echo "## xcodebuild.log（错误摘要）"
-              echo '\`\`\`'
+              echo '```'
               grep -E "error:|fatal error:" "$GITHUB_WORKSPACE/build.log" | head -60
-              echo '\`\`\`'
+              echo '```'
             fi
           } > kit/build-report.md
           cd kit && git config user.name ci-builder && git config user.email actions@users.noreply.github.com
