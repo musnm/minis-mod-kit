@@ -1,0 +1,25 @@
+name: Export compiled IPA
+on:
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Export verified build artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p compiled
+          gh run download 47823843201 --name OpenMinis-integrated-unsigned --dir compiled
+          cd compiled
+          test -s OpenMinis-integrated-unsigned.ipa
+          sha256sum -c SHA256SUMS
+          gh release view integrated-build-5 >/dev/null 2>&1 || gh release create integrated-build-5 --title 'OpenMinis integrated build 5' --notes 'Unsigned IPA built from OpenMinis 1a71df0f381cefde80bf912b723de6f9831bc177 with minis-mod-kit 162bbd15206a318ec438ee5f80b3b92ca2161cc4. Build succeeded; device runtime not tested.'
+          gh release upload integrated-build-5 OpenMinis-integrated-unsigned.ipa SHA256SUMS --clobber
+          ls -lh OpenMinis-integrated-unsigned.ipa
+          cat SHA256SUMS
