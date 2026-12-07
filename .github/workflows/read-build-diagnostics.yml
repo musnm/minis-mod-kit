@@ -4,7 +4,7 @@ on:
     inputs:
       run_id:
         required: true
-        default: '47795467657'
+        default: '47821546821'
 permissions:
   actions: read
   contents: write
@@ -20,18 +20,41 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p downloaded build/diagnostics
-          gh run download "$RUN_ID" --name integration-logs-3 --dir downloaded
+          names=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" --jq '.artifacts[] | select(.expired == false) | select(.name | test("^(integration|reverse-tools)-logs-")) | .name')
+          test -n "$names"
+          while IFS= read -r name; do
+            gh run download "$RUN_ID" --name "$name" --dir "downloaded/$name"
+          done <<< "$names"
           python3 - <<'PY'
-          import pathlib
+          import os, pathlib, re, shutil
+          run_id=os.environ['RUN_ID']
+          dest=pathlib.Path('build/diagnostics')/run_id
+          dest.mkdir(parents=True,exist_ok=True)
           parts=[]
-          for f in pathlib.Path('downloaded').rglob('*'):
-              if f.is_file() and (f.name=='ish.log' or 'meson' in str(f)):
-                  parts.append('\n## '+str(f)+'\n'+f.read_text(errors='replace')[-22000:])
-          if not parts: raise SystemExit('No iSH diagnostics found')
-          pathlib.Path('build/diagnostics/ish-latest.txt').write_text('\n'.join(parts))
+          pattern=re.compile(r'error:|fatal error|FAILED:|undefined symbol|BUILD FAILED|Traceback|Exception|ninja: build stopped',re.I)
+          for f in sorted(pathlib.Path('downloaded').rglob('*')):
+              if not f.is_file(): continue
+              rel=f.relative_to('downloaded')
+              target=dest/rel
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copyfile(f,target)
+              if f.suffix not in ('.log','.txt'): continue
+              lines=f.read_text(errors='replace').splitlines()
+              hits=[i for i,line in enumerate(lines) if pattern.search(line)]
+              selected=set()
+              for i in hits[-40:]: selected.update(range(max(0,i-3),min(len(lines),i+7)))
+              if not hits: selected.update(range(max(0,len(lines)-15),len(lines)))
+              excerpt='\n'.join(f'{i+1}: {lines[i]}' for i in sorted(selected))
+              parts.append('\n## '+str(target)+'\n'+excerpt[-18000:])
+          if not parts: raise SystemExit('No text diagnostics found')
+          (dest/'summary.txt').write_text('\n'.join(parts))
+          pathlib.Path('build/diagnostics/latest-run.txt').write_text(run_id+'\n')
           PY
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git add -f build/diagnostics/ish-latest.txt
-          git commit -m "Record failed iSH build diagnostics" || true
-          git push
+          git add -f "build/diagnostics/$RUN_ID" build/diagnostics/latest-run.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Record complete build diagnostics for run $RUN_ID"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
