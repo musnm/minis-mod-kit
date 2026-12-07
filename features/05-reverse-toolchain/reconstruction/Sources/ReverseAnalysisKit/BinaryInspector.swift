@@ -33,7 +33,8 @@ public enum BinaryInspector {
                 guard length >= 8, length <= end-position else { throw ReverseAnalysisError.malformedBinary }
                 if cmd == 0x21 || cmd == 0x2c {
                     guard length >= (cmd == 0x2c ? 24 : 20) else { throw ReverseAnalysisError.malformedBinary }
-                    encrypted = encrypted || (try u32(position+16, little)) != 0
+                    // The short-circuit operator rethrows its RHS autoclosure.
+                    encrypted = try encrypted || u32(position+16, little) != 0
                 }
                 position += length
             }
