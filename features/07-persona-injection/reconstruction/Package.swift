@@ -4,5 +4,5 @@ let package = Package(
     name: "PersonaInjectionKit",
     platforms: [.iOS(.v15), .macOS(.v12)],
     products: [.library(name: "PersonaInjectionKit", targets: ["PersonaInjectionKit"])],
-    targets: [.target(name: "PersonaInjectionKit", path: ".", sources: ["PersonaEngine.swift"])]
+    targets: [.target(name: "PersonaInjectionKit", path: ".", sources: ["PersonaEngine.swift", "PersonaViews.swift"])]
 )
