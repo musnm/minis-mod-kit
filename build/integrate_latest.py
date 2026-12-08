@@ -38,7 +38,7 @@ new='''        switch tu.name {
             guard ModKitRuntime.terminal.allowAIShell else { toolOutput = "AI 终端调用已关闭"; toolSuccess = false; break }'''
 patch('Agent/Chat/AIChatViewModel+ConcurrentTools.swift',old,new)
 f=ios/'Agent/Chat/AIChatViewModel+AgentLoop.swift';s=f.read_text()
-newcall='systemPrompt: ModKitRuntime.inject(userSystemPrompt, model: activeModel.id, target: ModKitRuntime.personaTarget(entryId: activeEntryId, groupId: activeGroupId)),'
+newcall='systemPrompt: ModKitRuntime.inject(userSystemPrompt, model: activeModel.id),'
 if newcall not in s:
  needle='systemPrompt: userSystemPrompt,'
  if s.count(needle)!=7:raise RuntimeError(f'Expected 7 request injection sites, found {s.count(needle)}')
