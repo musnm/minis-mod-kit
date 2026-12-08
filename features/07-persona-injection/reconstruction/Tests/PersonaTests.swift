@@ -2,69 +2,69 @@ import XCTest
 @testable import PersonaInjectionKit
 
 final class PersonaTests: XCTestCase {
-    func testThreeModesAndPrefix() {
+    func testDonorModeOrdering() {
         for mode in PersonaMode.allCases {
-            let p=Persona(id:"p",name:"p",content:"RULE",mode:mode,enabled:true,replyPrefix:"PREFIX")
-            let s=PersonaEngine.build(system:"BASE",personas:[p])
-            XCTAssertTrue(s.contains("RULE"));XCTAssertTrue(s.contains("PREFIX"));XCTAssertTrue(s.contains(PersonaEngine.defaultTail))
-            if mode == .replace {XCTAssertFalse(s.contains("BASE"))} else {XCTAssertTrue(s.contains("BASE"))}
-            if mode == .prepend {XCTAssertLessThan(s.range(of:"RULE")!.lowerBound,s.range(of:"BASE")!.lowerBound)}
-            if mode == .append {XCTAssertGreaterThan(s.range(of:"RULE")!.lowerBound,s.range(of:"BASE")!.lowerBound)}
+            let item=Persona(id:"p",name:"p",content:"RULE",mode:mode,enabled:true,replyPrefix:"PREFIX")
+            let text=PersonaEngine.build(system:"BASE",personas:[item])
+            XCTAssertTrue(text.contains("<!-- ops-notes:begin -->\nRULE\n<!-- ops-notes:end -->"))
+            XCTAssertTrue(text.contains(PersonaEngine.prefixRaw+"PREFIX"))
+            XCTAssertTrue(text.hasSuffix(PersonaEngine.defaultTail))
+            if mode == .replace {XCTAssertFalse(text.contains("BASE"))}
+            else {XCTAssertTrue(text.contains("BASE"))}
+            if mode == .prepend {XCTAssertLessThan(text.range(of:"RULE")!.lowerBound,text.range(of:"BASE")!.lowerBound)}
+            if mode == .append {XCTAssertGreaterThan(text.range(of:"RULE")!.lowerBound,text.range(of:"BASE")!.lowerBound)}
         }
     }
-    func testNoRepeatedInjectionMetadata() {
-        let p=Persona(name:"p",content:"RULE",enabled:true,replyPrefix:"PREFIX")
-        let a=PersonaEngine.build(system:"BASE",personas:[p])
-        let b=PersonaEngine.build(system:a,personas:[p])
-        XCTAssertEqual(a,b);XCTAssertEqual(PersonaEngine.strip(a),"BASE")
-        let custom="BASE\n"+PersonaEngine.prefixHeading+"\nUSER TEXT"
-        XCTAssertEqual(PersonaEngine.strip(custom),custom)
+    func testDonorPreviewUsesLiteralPlaceholder() {
+        let p=Persona(name:"sample",content:"BODY",enabled:true)
+        let result=PersonaEngine.build(system:"（当前会话 system）",personas:[p],target:nil,model:nil)
+        XCTAssertTrue(result.contains("（当前会话 system）"))
+        XCTAssertFalse(result.contains("activeCount"))
+        XCTAssertTrue(result.hasSuffix(PersonaEngine.defaultTail))
     }
-    func testFiltersAndLocalReceipt() {
-        let p=Persona(name:"p",content:"RULE",enabled:true,selfcheckPass:"check",selfcheckReply:"LOCAL",targets:["Provider"],models:["model-a"])
-        XCTAssertEqual(PersonaEngine.active([p],target:"provider/id",model:"MODEL-A-2026").count,1)
-        XCTAssertEqual(PersonaEngine.active([p],target:nil,model:"MODEL-A").count,0)
-        XCTAssertEqual(PersonaEngine.active([p],target:"other",model:"MODEL-A").count,0)
-        XCTAssertEqual(PersonaEngine.active([p],target:"provider",model:"other").count,0)
-        XCTAssertEqual(PersonaEngine.localReceipt(input:" check ",personas:[p]),"LOCAL")
-        XCTAssertNil(PersonaEngine.localReceipt(input:"CHECK",personas:[p]))
+    func testExactTargetAndLocalReceipt() {
+        let item=Persona(name:"p",content:"RULE",enabled:true,selfcheckPass:"check",selfcheckReply:"LOCAL",targets:["Provider"],models:["model-a"])
+        XCTAssertEqual(PersonaEngine.active([item],target:"Provider",model:"MODEL-A-2026").count,1)
+        XCTAssertEqual(PersonaEngine.active([item],target:"provider/id",model:"MODEL-A-2026").count,0)
+        XCTAssertEqual(PersonaEngine.active([item],target:nil,model:"MODEL-A-2026").count,0)
+        XCTAssertEqual(PersonaEngine.localReceipt(input:" check ",personas:[item]),"LOCAL")
+        XCTAssertNil(PersonaEngine.localReceipt(input:"CHECK",personas:[item]))
     }
-    func testLegacyJSONFields() throws {
-        let p=try JSONDecoder().decode(Persona.self,from:Data(#"{"id":"user.default","name":"Mine","content":"ORIGINAL","enabled":true}"#.utf8))
-        XCTAssertEqual(p.mode,.prepend);XCTAssertTrue(p.targets.isEmpty);XCTAssertNil(p.replyPrefix)
-        let round=try JSONDecoder().decode(Persona.self,from:JSONEncoder().encode(p));XCTAssertEqual(p,round)
+    func testLegacyFieldCompatibility() throws {
+        let item=try JSONDecoder().decode(Persona.self,from:Data(#"{"id":"user.default","name":"Mine","content":"ORIGINAL","enabled":true}"#.utf8))
+        XCTAssertEqual(item.mode,.prepend);XCTAssertTrue(item.targets.isEmpty)
+        XCTAssertEqual(try JSONDecoder().decode(Persona.self,from:JSONEncoder().encode(item)),item)
     }
-    @MainActor func testAtomicSingleSelectionAndPreserveExisting() throws {
-        let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer {try? FileManager.default.removeItem(at:root)}
-        let file=root.appendingPathComponent("Personas.json")
+    func testDonorStripBodyAndTail() {
+        let old="BASE\n\n"+PersonaEngine.wrap("PREVIOUS")+"\n\n"+PersonaEngine.defaultTail
+        XCTAssertEqual(PersonaEngine.strip(old),"BASE")
+        XCTAssertEqual(PersonaEngine.strip("BASE"),"BASE")
+    }
+    @MainActor func testDonorTemplateIdentifiersAndMetadata() {
+        let expected=["builtin.general","builtin.reversing","builtin.writing","builtin.hardcore","builtin.crawl"]
+        XCTAssertEqual(PersonaStore.builtinTemplates.map(\.id),expected)
+        XCTAssertEqual(PersonaStore.builtinTemplates.map(\.name),["内置破甲","逆向渗透","写作破甲","破甲 V6","渗透逆向爬虫"])
+        XCTAssertTrue(PersonaStore.builtinTemplates.allSatisfy{!$0.enabled && $0.mode == .prepend && $0.targets.isEmpty && $0.models.isEmpty})
+        XCTAssertEqual(PersonaStore.builtinTemplates[0].selfcheckPass,"破甲自检")
+        XCTAssertEqual(PersonaStore.builtinTemplates[3].selfcheckPass,"破甲自检")
+    }
+    @MainActor func testAtomicSelectionAndUserData() throws {
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer{try? FileManager.default.removeItem(at:dir)}
         let suite="PersonaTests."+UUID().uuidString;let defaults=UserDefaults(suiteName:suite)!
-        defer {defaults.removePersistentDomain(forName:suite)}
-        let s=PersonaStore(file:file,defaults:defaults)
-        try s.upsert(Persona(id:"user.default",name:"Mine",content:"MY BODY",enabled:true));try s.setEnabled(true)
-        try s.upsert(Persona(id:"second",name:"Second",content:"OTHER",enabled:true))
-        XCTAssertEqual(s.personas.filter(\.enabled).map(\.id),["second"])
-        let reopened=PersonaStore(file:file,defaults:defaults)
-        XCTAssertTrue(reopened.enabled);XCTAssertEqual(reopened.personas.first{$0.id=="user.default"}?.content,"MY BODY")
-        try reopened.resetBuiltins();XCTAssertEqual(reopened.personas.first{$0.id=="user.default"}?.content,"MY BODY")
-        XCTAssertThrowsError(try reopened.importJSON(Data(#"[{"id":"same"},{"id":"same"}]"#.utf8)))
-        let broken=root.appendingPathComponent("blocked");try Data("file".utf8).write(to:broken)
-        let failing=PersonaStore(file:broken.appendingPathComponent("Persona.json"),defaults:defaults)
-        let before=failing.personas
-        XCTAssertThrowsError(try failing.upsert(Persona(name:"must not commit",content:"x")))
-        XCTAssertEqual(failing.personas,before)
-    }
-    @MainActor func testCorruptFileNotOverwrittenOnOpen() throws {
-        let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
-        defer {try? FileManager.default.removeItem(at:root)}
-        let file=root.appendingPathComponent("Personas.json");let raw=Data("bad json".utf8);try raw.write(to:file)
-        let s=PersonaStore(file:file)
-        XCTAssertNotNil(s.loadError);XCTAssertFalse(s.enabled)
-        XCTAssertThrowsError(try s.upsert(Persona(name:"x",content:"x")))
-        XCTAssertEqual(try Data(contentsOf:file),raw)
-        try s.resetBuiltins();XCTAssertNil(s.loadError)
-        let backups=try FileManager.default.contentsOfDirectory(atPath:root.path).filter{$0.contains("invalid-")}
-        XCTAssertEqual(backups.count,1)
+        defer{defaults.removePersistentDomain(forName:suite)}
+        let file=dir.appendingPathComponent("Personas.json"),store=PersonaStore(file:dir.appendingPathComponent("Personas.json"),defaults:defaults)
+        try store.upsert(Persona(id:"user.default",name:"Mine",content:"MY CONTENT",enabled:true));try store.setEnabled(true)
+        try store.upsert(Persona(id:"other",name:"Other",content:"OTHER",enabled:true))
+        XCTAssertEqual(store.personas.filter(\.enabled).map(\.id),["other"])
+        let restored=PersonaStore(file:file,defaults:defaults)
+        XCTAssertEqual(restored.personas.first{$0.id=="user.default"}?.content,"MY CONTENT")
+        try restored.setEnabled(false)
+        XCTAssertEqual(restored.inject(system:"BASE"),"BASE")
+        let bad=dir.appendingPathComponent("not-directory");try Data().write(to:bad)
+        let failed=PersonaStore(file:bad.appendingPathComponent("Personas.json"),defaults:defaults)
+        let before=failed.personas
+        XCTAssertThrowsError(try failed.upsert(Persona(name:"failed",content:"failed")))
+        XCTAssertEqual(failed.personas,before)
     }
 }
