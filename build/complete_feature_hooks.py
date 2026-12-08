@@ -7,8 +7,6 @@ f=ios/'Agent/Chat/AIChatViewModel+Send.swift';s=f.read_text();old='        let p
 new='        if modKitLocalReceipt(text: text, usingComposer: usingComposer) { return }\n'+old
 if new not in s:
  assert s.count(old)==1;s=s.replace(old,new);f.write_text(s)
-# Keep the per-session override in the chat UI; do not expose a manual ID form.
-subprocess.run([sys.executable,str(kit/'build/install_native_terminal.py'),str(root),str(kit)],check=True)
-subprocess.run([sys.executable,str(kit/'build/native_terminal_fixups.py'),str(root)],check=True)
-subprocess.run([sys.executable,str(kit/'build/complete_runtime_parity.py'),str(root)],check=True)
+for name,args in [('install_native_terminal.py',[str(root),str(kit)]),('native_terminal_fixups.py',[str(root)]),('complete_runtime_parity.py',[str(root)]),('complete_host_runtime.py',[str(root)])]:
+ subprocess.run([sys.executable,str(kit/'build'/name),*args],check=True)
 print('Local receipt and verified runtime feature paths installed')
