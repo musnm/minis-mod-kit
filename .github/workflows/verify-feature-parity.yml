@@ -1,0 +1,66 @@
+name: Verify feature parity
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile modules and test observed behavior
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+          swift test --package-path features/07-persona-injection/reconstruction 2>&1 | tee logs/persona.log
+          for package in 03-host-access/reconstruction 05-reverse-toolchain/reconstruction 15-github-connection 16-terminal 17-context-window; do
+            swift build --package-path "features/$package" 2>&1 | tee -a logs/packages.log
+          done
+      - name: Verify real upstream execution hooks
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/OpenMinis/OpenMinis.git upstream
+          git -C upstream checkout 1a71df0f381cefde80bf912b723de6f9831bc177
+          python3 build/integrate_latest.py --upstream upstream --repo . 2>&1 | tee logs/integration.log
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('upstream/src/ios');mod=root/'iSH/Terminal/ModKit'
+          ui=next(mod.glob('*PersonaViews.swift')).read_text()
+          for bad in ['fileImporter','fileExporter','activeCount','Target 实际值','Model ID','预览输入']:
+              assert bad not in ui,bad
+          for good in ['思维清单（同时只生效一份）','激活标记','自证口令','思维正文','（当前会话 system）']:
+              assert good in ui,good
+          runtime=(mod/'ModKitIntegration.swift').read_text()
+          assert 'name:"capstone_disasm"' in runtime
+          assert 'if name == "capstone_disasm"' in runtime
+          assert 'result.exitCode == 0' in runtime
+          tools=(root/'Agent/Chat/AIChatViewModel+ConcurrentTools.swift').read_text()
+          assert 'result = try await modKitExecuteShell(command, timeout: timeout)' in tools
+          assert tools.count('let result = await modKitNativeCommand(command, timeout: timeout)')==0
+          shell=(mod/'ModKitNativeTerminal.swift').read_text()
+          assert 'workingDirectory' in shell and 'maxOutputLines' in shell
+          for name in ['contextPolicyAllowsAutoCompact','replanTrim','trimmedOverHard']:
+              body=(root/'Agent/Chat/AIChatViewModel+Compaction.swift').read_text().split('func '+name,1)[1][:600]
+              assert 'modKitAutoContextEnabled' in body,name
+          (Path('logs')/'parity-checks.txt').write_text('Donor Persona UI, Capstone, shell cwd/line cap, and context auto-compaction gates: static assertions passed.\nDevice runtime remains untested.\n')
+          print('All active runtime hook assertions passed')
+          PY
+          xcrun swiftc -frontend -parse upstream/src/ios/iSH/Terminal/ModKit/ModKitNativeTerminal.swift
+      - name: Save actual verification results
+        if: always()
+        run: |
+          mkdir -p docs
+          { echo '# Feature parity verification'; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; for name in persona packages integration parity-checks; do test ! -f "logs/$name.log" || tail -80 "logs/$name.log"; test ! -f "logs/$name.txt" || cat "logs/$name.txt"; done; } > docs/feature-parity-verification.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/feature-parity-verification.txt
+          git commit -m 'Record actual donor parity verification results' || true
+          git pull --rebase origin main
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: feature-parity-verification
+          path: logs
