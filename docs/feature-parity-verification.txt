@@ -1,10 +1,10 @@
 # Feature parity verification
-Run: https://github.com/musnm/minis-mod-kit/actions/runs/48045186815
+Run: https://github.com/musnm/minis-mod-kit/actions/runs/48051793501
 warning: 'reconstruction': found 1 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
     /Users/runner/work/minis-mod-kit/minis-mod-kit/features/07-persona-injection/reconstruction/original-persona.json
 Building for debugging...
 [0/7] /Users/runner/work/minis-mod-kit/minis-mod-kit/features/07-persona-injection/reconstruction/.build/arm64-apple-macosx/debug/PersonaInjectionKitPackageTests.derived/runner.swift
-[1/7] Write sources
+[0/7] Write sources
 [4/7] Write swift-version-7974D3F7F03D5E95.txt
 [6/10] Emitting module PersonaInjectionKit
 [7/10] Compiling PersonaInjectionKit PersonaViews.swift
@@ -15,16 +15,16 @@ Building for debugging...
 [12/14] Emitting module PersonaInjectionKitPackageTests
 [12/14] Write Objects.LinkFileList
 [13/14] Linking PersonaInjectionKitPackageTests
-Build complete! (28.59s)
-Test Suite 'All tests' started at 2026-12-08 11:04:56.989.
-Test Suite 'PersonaInjectionKitPackageTests.xctest' started at 2026-12-08 11:04:57.000.
-Test Suite 'PersonaTests' started at 2026-12-08 11:04:57.000.
+Build complete! (37.10s)
+Test Suite 'All tests' started at 2026-12-08 11:39:56.494.
+Test Suite 'PersonaInjectionKitPackageTests.xctest' started at 2026-12-08 11:39:56.499.
+Test Suite 'PersonaTests' started at 2026-12-08 11:39:56.499.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' started.
-Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' passed (0.012 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' passed (0.011 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorModeOrdering]' started.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorModeOrdering]' passed (0.001 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorPreviewUsesLiteralPlaceholder]' started.
-Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorPreviewUsesLiteralPlaceholder]' passed (0.001 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorPreviewUsesLiteralPlaceholder]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorStripBodyAndTail]' started.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorStripBodyAndTail]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorTemplateIdentifiersAndMetadata]' started.
@@ -33,12 +33,12 @@ Test Case '-[PersonaInjectionKitTests.PersonaTests testExactTargetAndLocalReceip
 Test Case '-[PersonaInjectionKitTests.PersonaTests testExactTargetAndLocalReceipt]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyFieldCompatibility]' started.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyFieldCompatibility]' passed (0.000 seconds).
-Test Suite 'PersonaTests' passed at 2026-12-08 11:04:57.017.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.015 (0.017) seconds
-Test Suite 'PersonaInjectionKitPackageTests.xctest' passed at 2026-12-08 11:04:57.018.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.015 (0.017) seconds
-Test Suite 'All tests' passed at 2026-12-08 11:04:57.018.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.015 (0.029) seconds
+Test Suite 'PersonaTests' passed at 2026-12-08 11:39:56.514.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.015) seconds
+Test Suite 'PersonaInjectionKitPackageTests.xctest' passed at 2026-12-08 11:39:56.514.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.015) seconds
+Test Suite 'All tests' passed at 2026-12-08 11:39:56.514.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.020) seconds
 ◇ Test run started.
 ↳ Testing Library Version: 1902
 ↳ Target Platform: arm64e-apple-macos14.0
@@ -47,59 +47,31 @@ Building for debugging...
 [0/2] Write sources
 [1/2] Write swift-version-7974D3F7F03D5E95.txt
 [3/5] Compiling HostAccessKit HostAccessManager.swift
-[4/5] Emitting module HostAccessKit
-[5/5] Compiling HostAccessKit HostAccessSettingsView.swift
+[4/5] Compiling HostAccessKit HostAccessSettingsView.swift
+[5/5] Emitting module HostAccessKit
 [6/6] Compiling HostAccessKit HostFileAccess.swift
-Build complete! (9.69s)
+Build complete! (12.46s)
 Building for debugging...
 [0/2] Write sources
 [1/2] Write swift-version-7974D3F7F03D5E95.txt
 [3/6] Emitting module ReverseAnalysisKit
 [4/6] Compiling ReverseAnalysisKit BinaryInspector.swift
 [5/6] Compiling ReverseAnalysisKit AnalysisViews.swift
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:123:58: error: operator can throw but expression is not marked with 'try'
+121 |                 if size>512*1024{preview="文件过大（>512KB），不建议文本预览";return}
+122 |                 let data=try Data(contentsOf:url)
+123 |                 preview=String(data:data,encoding:.utf8) ?? (try BinaryInspector.hexdump(url,length:4096))
+    |                                                          |  `- note: call is to 'rethrows' function, but argument function can throw
+    |                                                          `- error: operator can throw but expression is not marked with 'try'
+124 |             }catch{preview=error.localizedDescription}
+125 |         }
 [6/6] Compiling ReverseAnalysisKit AppCatalog.swift
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:123:58: error: operator can throw but expression is not marked with 'try'
+121 |                 if size>512*1024{preview="文件过大（>512KB），不建议文本预览";return}
+122 |                 let data=try Data(contentsOf:url)
+123 |                 preview=String(data:data,encoding:.utf8) ?? (try BinaryInspector.hexdump(url,length:4096))
+    |                                                          |  `- note: call is to 'rethrows' function, but argument function can throw
+    |                                                          `- error: operator can throw but expression is not marked with 'try'
+124 |             }catch{preview=error.localizedDescription}
+125 |         }
 [7/7] Compiling ReverseAnalysisKit ReverseTools.swift
-Build complete! (10.17s)
-Building for debugging...
-[0/2] Write sources
-[1/2] Write swift-version-7974D3F7F03D5E95.txt
-[3/5] Emitting module GitHubConnectionKit
-[4/5] Compiling GitHubConnectionKit GitHubSettingsView.swift
-[5/5] Compiling GitHubConnectionKit GitHubService.swift
-[6/6] Compiling GitHubConnectionKit GitHubTool.swift
-Build complete! (11.66s)
-Building for debugging...
-[0/2] Write sources
-[1/2] Write swift-version-7974D3F7F03D5E95.txt
-[3/5] Compiling TerminalFeatureKit TerminalViews.swift
-[4/5] Emitting module TerminalFeatureKit
-[5/5] Compiling TerminalFeatureKit TerminalFeature.swift
-Build complete! (9.86s)
-Building for debugging...
-[0/2] Write sources
-[1/2] Write swift-version-7974D3F7F03D5E95.txt
-[3/5] Compiling ContextWindowKit ContextWindow.swift
-[4/5] Emitting module ContextWindowKit
-[5/5] Compiling ContextWindowKit ContextLimitSettingsView.swift
-Build complete! (8.24s)
-App Group startup fallbacks installed
-Terminal execution wired after permission/delay checks; cwd and line limit applied
-Donor Persona screen and request defaults installed
-Merged entitlement declarations; install/signing mechanism must actually permit them
-Context unlimited gates, Capstone schema/dispatch and nonzero exit reporting wired
-Local receipt and verified runtime feature paths installed
-{
-  "modules": [
-    "03-host-access/reconstruction",
-    "05-reverse-toolchain/reconstruction",
-    "07-persona-injection/reconstruction",
-    "15-github-connection",
-    "16-terminal",
-    "17-context-window"
-  ],
-  "files": 21,
-  "request_sites": 0,
-  "upstream_policy": "preserved"
-}
-Donor Persona UI, Capstone, shell cwd/line cap, and context auto-compaction gates: static assertions passed.
-Device runtime remains untested.
