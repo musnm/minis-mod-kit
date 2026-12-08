@@ -73,7 +73,10 @@ import SwiftUI
                 NavigationLink("浏览 Bundle"){AnalysisDirectoryView(url:app.bundleURL,delivery:delivery)}
                 if let container=app.dataContainerURL {NavigationLink("浏览数据容器"){AnalysisDirectoryView(url:container,delivery:delivery)}}
                 Button("复制主二进制到沙盒供 AI 分析") {
-                    do{guard let file=app.executableURL else{throw ReverseAnalysisError.invalidArgument};status=try delivery.copy(file).path}catch{status=error.localizedDescription}
+                    do {
+                        guard let file=app.executableURL else{throw ReverseAnalysisError.invalidArgument}
+                        status=delivery.visiblePath(try delivery.copy(file))
+                    } catch { status=error.localizedDescription }
                 }
             }
             if !status.isEmpty{Text(status).font(.caption).textSelection(.enabled)}
@@ -112,7 +115,10 @@ import SwiftUI
     var body:some View {
         List {
             Text(url.path).font(.caption).textSelection(.enabled)
-            Button("复制到沙盒供 AI 分析"){do{status=try delivery.copy(url).path}catch{status=error.localizedDescription}}
+            Button("复制到沙盒供 AI 分析") {
+                do { status=delivery.visiblePath(try delivery.copy(url)) }
+                catch { status=error.localizedDescription }
+            }
             if !status.isEmpty{Text(status).font(.caption).textSelection(.enabled)}
             Text(preview).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
         }.navigationTitle(url.lastPathComponent).onAppear {
@@ -120,7 +126,11 @@ import SwiftUI
                 let size=(try FileManager.default.attributesOfItem(atPath:url.path)[.size] as? NSNumber)?.int64Value ?? 0
                 if size>512*1024{preview="文件过大（>512KB），不建议文本预览";return}
                 let data=try Data(contentsOf:url)
-                preview=String(data:data,encoding:.utf8) ?? (try BinaryInspector.hexdump(url,length:4096))
+                if let text=String(data:data,encoding:.utf8) {
+                    preview=text
+                } else {
+                    preview=try BinaryInspector.hexdump(url,length:4096)
+                }
             }catch{preview=error.localizedDescription}
         }
     }
