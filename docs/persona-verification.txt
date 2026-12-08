@@ -1,0 +1,61 @@
+# Persona module verification
+
+Run: https://github.com/musnm/minis-mod-kit/actions/runs/48011161339
+
+Building for debugging...
+[0/7] /Users/runner/work/minis-mod-kit/minis-mod-kit/features/07-persona-injection/reconstruction/.build/arm64-apple-macosx/debug/PersonaInjectionKitPackageTests.derived/runner.swift
+[1/7] Write sources
+[4/7] Write swift-version-7974D3F7F03D5E95.txt
+[6/10] Compiling PersonaInjectionKit PersonaEngine.swift
+[7/10] Compiling PersonaInjectionKit PersonaViews.swift
+[8/10] Emitting module PersonaInjectionKit
+[9/12] Emitting module PersonaInjectionKitTests
+[10/12] Compiling PersonaInjectionKitTests PersonaTests.swift
+[11/14] Compiling PersonaInjectionKitPackageTests runner.swift
+[12/14] Emitting module PersonaInjectionKitPackageTests
+[12/14] Write Objects.LinkFileList
+[13/14] Linking PersonaInjectionKitPackageTests
+Build complete! (38.85s)
+Test Suite 'All tests' started at 2026-12-08 07:31:30.323.
+Test Suite 'PersonaInjectionKitPackageTests.xctest' started at 2026-12-08 07:31:30.327.
+Test Suite 'PersonaTests' started at 2026-12-08 07:31:30.327.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSingleSelectionAndPreserveExisting]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSingleSelectionAndPreserveExisting]' passed (0.010 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testCorruptFileNotOverwrittenOnOpen]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testCorruptFileNotOverwrittenOnOpen]' passed (0.005 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testFiltersAndLocalReceipt]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testFiltersAndLocalReceipt]' passed (0.000 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyJSONFields]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyJSONFields]' passed (0.001 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testNoRepeatedInjectionMetadata]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testNoRepeatedInjectionMetadata]' passed (0.001 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testThreeModesAndPrefix]' started.
+Test Case '-[PersonaInjectionKitTests.PersonaTests testThreeModesAndPrefix]' passed (0.001 seconds).
+Test Suite 'PersonaTests' passed at 2026-12-08 07:31:30.348.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.019 (0.021) seconds
+Test Suite 'PersonaInjectionKitPackageTests.xctest' passed at 2026-12-08 07:31:30.348.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.019 (0.021) seconds
+Test Suite 'All tests' passed at 2026-12-08 07:31:30.348.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.019 (0.025) seconds
+◇ Test run started.
+↳ Testing Library Version: 1902
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+App Group startup fallbacks installed
+Native terminal bridge installed
+Full Persona settings, stable target identifiers and filtered local self-check installed
+Merged entitlement declarations; install/signing mechanism must actually permit them
+Local receipt, native terminal and session context hooks installed
+{
+  "modules": [
+    "03-host-access/reconstruction",
+    "05-reverse-toolchain/reconstruction",
+    "07-persona-injection/reconstruction",
+    "15-github-connection",
+    "16-terminal",
+    "17-context-window"
+  ],
+  "files": 20,
+  "request_sites": 0,
+  "upstream_policy": "preserved"
+}
