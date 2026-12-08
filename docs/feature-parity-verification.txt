@@ -1,28 +1,28 @@
 # Feature parity verification
-Run: https://github.com/musnm/minis-mod-kit/actions/runs/48051793501
+Run: https://github.com/musnm/minis-mod-kit/actions/runs/48053064596
 warning: 'reconstruction': found 1 file(s) which are unhandled; explicitly declare them as resources or exclude from the target
     /Users/runner/work/minis-mod-kit/minis-mod-kit/features/07-persona-injection/reconstruction/original-persona.json
 Building for debugging...
 [0/7] /Users/runner/work/minis-mod-kit/minis-mod-kit/features/07-persona-injection/reconstruction/.build/arm64-apple-macosx/debug/PersonaInjectionKitPackageTests.derived/runner.swift
-[0/7] Write sources
+[1/7] Write sources
 [4/7] Write swift-version-7974D3F7F03D5E95.txt
-[6/10] Emitting module PersonaInjectionKit
-[7/10] Compiling PersonaInjectionKit PersonaViews.swift
+[6/10] Compiling PersonaInjectionKit PersonaViews.swift
+[7/10] Emitting module PersonaInjectionKit
 [8/10] Compiling PersonaInjectionKit PersonaEngine.swift
-[9/12] Emitting module PersonaInjectionKitTests
-[10/12] Compiling PersonaInjectionKitTests PersonaTests.swift
+[9/12] Compiling PersonaInjectionKitTests PersonaTests.swift
+[10/12] Emitting module PersonaInjectionKitTests
 [11/14] Compiling PersonaInjectionKitPackageTests runner.swift
 [12/14] Emitting module PersonaInjectionKitPackageTests
 [12/14] Write Objects.LinkFileList
 [13/14] Linking PersonaInjectionKitPackageTests
-Build complete! (37.10s)
-Test Suite 'All tests' started at 2026-12-08 11:39:56.494.
-Test Suite 'PersonaInjectionKitPackageTests.xctest' started at 2026-12-08 11:39:56.499.
-Test Suite 'PersonaTests' started at 2026-12-08 11:39:56.499.
+Build complete! (23.72s)
+Test Suite 'All tests' started at 2026-12-08 12:05:28.865.
+Test Suite 'PersonaInjectionKitPackageTests.xctest' started at 2026-12-08 12:05:28.868.
+Test Suite 'PersonaTests' started at 2026-12-08 12:05:28.868.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' started.
-Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' passed (0.011 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testAtomicSelectionAndUserData]' passed (0.008 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorModeOrdering]' started.
-Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorModeOrdering]' passed (0.001 seconds).
+Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorModeOrdering]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorPreviewUsesLiteralPlaceholder]' started.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorPreviewUsesLiteralPlaceholder]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testDonorStripBodyAndTail]' started.
@@ -33,12 +33,12 @@ Test Case '-[PersonaInjectionKitTests.PersonaTests testExactTargetAndLocalReceip
 Test Case '-[PersonaInjectionKitTests.PersonaTests testExactTargetAndLocalReceipt]' passed (0.000 seconds).
 Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyFieldCompatibility]' started.
 Test Case '-[PersonaInjectionKitTests.PersonaTests testLegacyFieldCompatibility]' passed (0.000 seconds).
-Test Suite 'PersonaTests' passed at 2026-12-08 11:39:56.514.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.015) seconds
-Test Suite 'PersonaInjectionKitPackageTests.xctest' passed at 2026-12-08 11:39:56.514.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.015) seconds
-Test Suite 'All tests' passed at 2026-12-08 11:39:56.514.
-	 Executed 7 tests, with 0 failures (0 unexpected) in 0.013 (0.020) seconds
+Test Suite 'PersonaTests' passed at 2026-12-08 12:05:28.879.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'PersonaInjectionKitPackageTests.xctest' passed at 2026-12-08 12:05:28.879.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.011) seconds
+Test Suite 'All tests' passed at 2026-12-08 12:05:28.879.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.010 (0.014) seconds
 ◇ Test run started.
 ↳ Testing Library Version: 1902
 ↳ Target Platform: arm64e-apple-macos14.0
@@ -50,28 +50,42 @@ Building for debugging...
 [4/5] Compiling HostAccessKit HostAccessSettingsView.swift
 [5/5] Emitting module HostAccessKit
 [6/6] Compiling HostAccessKit HostFileAccess.swift
-Build complete! (12.46s)
+Build complete! (8.21s)
 Building for debugging...
 [0/2] Write sources
 [1/2] Write swift-version-7974D3F7F03D5E95.txt
 [3/6] Emitting module ReverseAnalysisKit
 [4/6] Compiling ReverseAnalysisKit BinaryInspector.swift
 [5/6] Compiling ReverseAnalysisKit AnalysisViews.swift
-/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:123:58: error: operator can throw but expression is not marked with 'try'
-121 |                 if size>512*1024{preview="文件过大（>512KB），不建议文本预览";return}
-122 |                 let data=try Data(contentsOf:url)
-123 |                 preview=String(data:data,encoding:.utf8) ?? (try BinaryInspector.hexdump(url,length:4096))
-    |                                                          |  `- note: call is to 'rethrows' function, but argument function can throw
-    |                                                          `- error: operator can throw but expression is not marked with 'try'
-124 |             }catch{preview=error.localizedDescription}
-125 |         }
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:78:41: error: value of type 'BinaryDelivery' has no member 'visiblePath'
+ 76 |                     do {
+ 77 |                         guard let file=app.executableURL else{throw ReverseAnalysisError.invalidArgument}
+ 78 |                         status=delivery.visiblePath(try delivery.copy(file))
+    |                                         `- error: value of type 'BinaryDelivery' has no member 'visiblePath'
+ 79 |                     } catch { status=error.localizedDescription }
+ 80 |                 }
+
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:119:38: error: value of type 'BinaryDelivery' has no member 'visiblePath'
+117 |             Text(url.path).font(.caption).textSelection(.enabled)
+118 |             Button("复制到沙盒供 AI 分析") {
+119 |                 do { status=delivery.visiblePath(try delivery.copy(url)) }
+    |                                      `- error: value of type 'BinaryDelivery' has no member 'visiblePath'
+120 |                 catch { status=error.localizedDescription }
+121 |             }
 [6/6] Compiling ReverseAnalysisKit AppCatalog.swift
-/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:123:58: error: operator can throw but expression is not marked with 'try'
-121 |                 if size>512*1024{preview="文件过大（>512KB），不建议文本预览";return}
-122 |                 let data=try Data(contentsOf:url)
-123 |                 preview=String(data:data,encoding:.utf8) ?? (try BinaryInspector.hexdump(url,length:4096))
-    |                                                          |  `- note: call is to 'rethrows' function, but argument function can throw
-    |                                                          `- error: operator can throw but expression is not marked with 'try'
-124 |             }catch{preview=error.localizedDescription}
-125 |         }
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:78:41: error: value of type 'BinaryDelivery' has no member 'visiblePath'
+ 76 |                     do {
+ 77 |                         guard let file=app.executableURL else{throw ReverseAnalysisError.invalidArgument}
+ 78 |                         status=delivery.visiblePath(try delivery.copy(file))
+    |                                         `- error: value of type 'BinaryDelivery' has no member 'visiblePath'
+ 79 |                     } catch { status=error.localizedDescription }
+ 80 |                 }
+
+/Users/runner/work/minis-mod-kit/minis-mod-kit/features/05-reverse-toolchain/reconstruction/Sources/ReverseAnalysisKit/AnalysisViews.swift:119:38: error: value of type 'BinaryDelivery' has no member 'visiblePath'
+117 |             Text(url.path).font(.caption).textSelection(.enabled)
+118 |             Button("复制到沙盒供 AI 分析") {
+119 |                 do { status=delivery.visiblePath(try delivery.copy(url)) }
+    |                                      `- error: value of type 'BinaryDelivery' has no member 'visiblePath'
+120 |                 catch { status=error.localizedDescription }
+121 |             }
 [7/7] Compiling ReverseAnalysisKit ReverseTools.swift
