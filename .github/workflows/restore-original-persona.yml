@@ -1,0 +1,37 @@
+name: Restore donor Persona
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore original screen and constants
+        run: |
+          set -euo pipefail
+          python3 build/restore_original_persona.py
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          root=Path('features/07-persona-injection/reconstruction')
+          data=json.loads((root/'original-persona.json').read_text())
+          engine=(root/'PersonaEngine.swift').read_text()
+          ui=(root/'PersonaViews.swift').read_text()
+          for item in data['builtins']:
+              assert json.dumps(item['content'],ensure_ascii=False) in engine,item['id']
+          assert json.dumps(data['defaultTail'],ensure_ascii=False) in engine
+          for bad in ['fileImporter','fileExporter','Target 实际值','Model ID','activeCount','预览输入','@State private var system=']:
+              assert bad not in ui,bad
+          for good in ['思维清单（同时只生效一份）','主导权回收尾注（固定在 system 末尾）','基本信息','激活标记','自证口令','思维正文','（当前会话 system）']:
+              assert good in ui,good
+          print('Donor constants and evidenced UI sections verified')
+          PY
+          python3 -m py_compile build/restore_original_persona.py build/persona_editor_fixups.py build/integrate_latest.py
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f features/07-persona-injection/reconstruction/PersonaEngine.swift build/persona_editor_fixups.py build/integrate_latest.py
+          git diff --cached --check
+          git diff --cached --quiet || git commit -m 'Apply original Persona literals and request behavior'
+          git push
