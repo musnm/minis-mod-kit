@@ -1,0 +1,58 @@
+name: Complete Persona module
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply reviewed completion fixes
+        run: |
+          set -euo pipefail
+          python3 build/finalize_persona.py .
+          python3 -m py_compile build/finalize_persona.py build/integrate_latest.py build/persona_editor_fixups.py
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -f features/07-persona-injection/reconstruction/PersonaEngine.swift features/07-persona-injection/reconstruction/PersonaViews.swift features/07-persona-injection/reconstruction/Package.swift build/integrate_latest.py
+          git diff --cached --check
+          git diff --cached --quiet || git commit -m 'Apply Persona completion and compilation fixes'
+          git push
+  verify:
+    needs: apply
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Compile and run Persona tests
+        run: |
+          set -euo pipefail
+          mkdir -p logs
+          swift test --package-path features/07-persona-injection/reconstruction 2>&1 | tee logs/persona-tests.log
+      - name: Check actual upstream integration
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/OpenMinis/OpenMinis.git upstream
+          git -C upstream checkout 1a71df0f381cefde80bf912b723de6f9831bc177
+          python3 build/integrate_latest.py --upstream upstream --repo . 2>&1 | tee logs/persona-integration.log
+          test -f upstream/src/ios/iSH/Terminal/ModKit/ModKitIntegration.swift
+          grep -q 'MMKPersonaSettingsView' upstream/src/ios/iSH/Terminal/ModKit/ModKitIntegration.swift
+          grep -q 'personaTarget(entryId: activeEntryId' upstream/src/ios/Agent/Chat/AIChatViewModel+AgentLoop.swift
+      - name: Save compact verification report
+        if: always()
+        run: |
+          mkdir -p docs
+          { echo '# Persona module verification'; echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo; tail -100 logs/persona-tests.log; test ! -f logs/persona-integration.log || tail -40 logs/persona-integration.log; } > docs/persona-verification.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add docs/persona-verification.txt
+          git commit -m 'Record actual Persona test and integration results' || true
+          git push
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: persona-verification
+          path: logs
