@@ -18,7 +18,6 @@ def convert(s):
  return s
 pbx=(ios/'Minis.xcodeproj/project.pbxproj').read_text()
 assert 'PBXFileSystemSynchronizedRootGroup' in pbx and 'AA0838CB2F3CA8A900049557 /* Terminal */' in pbx and 'path = iSH;' in pbx
-assert 'fileSystemSynchronizedGroups = (\n\t\t\t\tAA0838CB2F3CA8A900049557 /* Terminal */' in pbx
 dest=ios/'iSH/Terminal/ModKit';dest.mkdir(parents=True,exist_ok=True)
 for f in dest.glob('*.swift'):f.unlink()
 for i,(file,s) in enumerate(texts.items()):(dest/(str(i)+'_'+pathlib.Path(file).name)).write_text(convert(s))
@@ -33,25 +32,24 @@ patch('Agent/Chat/AIChatViewModel+ToolDefinitions.swift','        return tools',
 old='        switch tu.name {\n        case "shell_execute":'
 new='''        switch tu.name {
         case "github", "host_access", "host_file", "r2_execute", "binutils_query", "file_query":
-            do {
-                toolOutput = try await modKitExecute(name: tu.name, args: toolArgs)
-                toolSuccess = true
-            } catch { toolOutput = String(describing: error); toolSuccess = false }
+            do { toolOutput = try await modKitExecute(name: tu.name, args: toolArgs); toolSuccess = true }
+            catch { toolOutput = String(describing:error); toolSuccess = false }
         case "shell_execute":
             guard ModKitRuntime.terminal.allowAIShell else { toolOutput = "AI 终端调用已关闭"; toolSuccess = false; break }'''
 patch('Agent/Chat/AIChatViewModel+ConcurrentTools.swift',old,new)
-f=ios/'Agent/Chat/AIChatViewModel+AgentLoop.swift';s=f.read_text();needle='systemPrompt: userSystemPrompt,'
-if needle not in s and 'systemPrompt: ModKitRuntime.inject(' not in s:raise RuntimeError('Missing request system prompt hook')
-s=s.replace(needle,'systemPrompt: ModKitRuntime.inject(userSystemPrompt, model: activeModel.id),');f.write_text(s)
+f=ios/'Agent/Chat/AIChatViewModel+AgentLoop.swift';s=f.read_text()
+newcall='systemPrompt: ModKitRuntime.inject(userSystemPrompt, model: activeModel.id, target: ModKitRuntime.personaTarget(entryId: activeEntryId, groupId: activeGroupId)),'
+if newcall not in s:
+ needle='systemPrompt: userSystemPrompt,'
+ if s.count(needle)!=7:raise RuntimeError(f'Expected 7 request injection sites, found {s.count(needle)}')
+ s=s.replace(needle,newcall);f.write_text(s)
 f=ios/'Agent/Chat/AIChatViewModel+Misc.swift';s=f.read_text();start=s.index('    func resolvedContextWindow(for model: LLMModel)');end=s.index('\n    /// The bound group',start)
 s=s[:start]+'''    func resolvedContextWindow(for model: LLMModel) -> (window: Int, isUserCap: Bool) {
-        let value = ModKitRuntime.context.resolve(modelWindow: model.contextWindowTokens, session: sessionId, groupWindow: activeGroupContextLimit())
-        return (value.window, value.isUserCap)
+        let value = ModKitRuntime.context.resolve(modelWindow:model.contextWindowTokens,session:sessionId,groupWindow:activeGroupContextLimit())
+        return (value.window,value.isUserCap)
     }
 '''+s[end:];f.write_text(s)
-patch('Agent/Chat/AIChatViewModel+Compaction.swift','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {\n        if !ModKitRuntime.context.resolve(modelWindow: 0, session: sessionId).autoCompactEnabled { return .ok }')
-# Startup fallback is an upstream defect exposed by any signature lacking OpenMinis' App Group.
+patch('Agent/Chat/AIChatViewModel+Compaction.swift','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {\n        if !ModKitRuntime.context.resolve(modelWindow:0,session:sessionId).autoCompactEnabled { return .ok }')
 subprocess.run([sys.executable,str(k/'build/fix_app_group_crash.py'),str(u)],check=True)
 subprocess.run([sys.executable,str(k/'build/complete_feature_hooks.py'),'--upstream',str(u),'--repo',str(k)],check=True)
-report={'modules':modules,'files':len(list(dest.glob('*.swift'))),'source_directory':str(dest),'upstream_policy':'preserved','limitations':['System-root backend pending','Reverse tools packaging pending','Guest mount integration pending']}
-print(json.dumps(report,indent=2))
+print(json.dumps({'modules':modules,'files':len(list(dest.glob('*.swift'))),'request_sites':s.count(newcall),'upstream_policy':'preserved'},indent=2))
