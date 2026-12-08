@@ -1,0 +1,68 @@
+name: Export Persona manager IPA
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        required: true
+        default: '48011651373'
+permissions:
+  actions: read
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for app build and validate source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          gh run watch "$RUN_ID" --interval 45 --exit-status
+          mkdir -p compiled source
+          gh run download "$RUN_ID" --name OpenMinis-integrated-unsigned --dir compiled
+          tar -xzf compiled/integrated-ios-source.tar.gz -C source
+          python3 - <<'PY'
+          import pathlib,hashlib
+          p=pathlib.Path('compiled/OpenMinis-integrated-unsigned.ipa')
+          with p.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+          assert actual==pathlib.Path('compiled/SHA256SUMS').read_text().split()[0]
+          ios=pathlib.Path('source/src/ios')
+          assert 'OpenMinisFallback' in (ios/'Agent/Chat/AIChatViewModel+RequestBudget.swift').read_text()
+          ui=list((ios/'iSH/Terminal/ModKit').glob('*PersonaViews.swift'))
+          assert len(ui)==1
+          text=ui[0].read_text()
+          for word in ['fileImporter','fileExporter','目标与模型筛选','前置','本地自检','MMKPersonaSettingsView']:
+              assert word in text,word
+          loop=(ios/'Agent/Chat/AIChatViewModel+AgentLoop.swift').read_text()
+          assert loop.count('target: ModKitRuntime.personaTarget(entryId: activeEntryId, groupId: activeGroupId)')==7
+          print('IPA hash, complete UI and all 7 request hooks validated')
+          PY
+      - name: Build pinned signing tool
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y libssl-dev libplist-dev pkg-config g++ make
+          git clone https://github.com/ProcursusTeam/ldid.git ldid
+          git -C ldid checkout 18255c55405ab1702d8677bf42018eadc76e0b87
+          make -C ldid -j2
+      - name: Sign app and extensions
+        run: |
+          set -euo pipefail
+          python3 build/sign_trollstore_ipa.py --input compiled/OpenMinis-integrated-unsigned.ipa --output compiled/OpenMinis-persona-complete-TrollStore.ipa --source source --ldid "$GITHUB_WORKSPACE/ldid/ldid"
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view persona-manager >/dev/null 2>&1 || gh release create persona-manager --title 'OpenMinis Persona manager' --notes 'Full editable Persona list, modes, filters, prefix, local self-check, JSON import/export and request preview. Safe starter templates are rewritten examples, not exact original bundled instruction text. Preserves startup fallback and App Group entitlement signing. Device runtime retest required.'
+          gh release upload persona-manager compiled/OpenMinis-persona-complete-TrollStore.ipa compiled/OpenMinis-persona-complete-TrollStore.ipa.sha256 --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenMinis-persona-complete-TrollStore
+          path: |
+            compiled/OpenMinis-persona-complete-TrollStore.ipa
+            compiled/OpenMinis-persona-complete-TrollStore.ipa.sha256
