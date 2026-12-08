@@ -1,7 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 @MainActor public struct PersonaSettingsView: View {
     @ObservedObject private var store: PersonaStore
     @State private var editor: PersonaDraftSheet?
@@ -32,14 +32,14 @@ import UniformTypeIdentifiers
                     if store.personas.isEmpty { Text("暂无条目，可新建、导入 JSON 或恢复模板。").foregroundStyle(.secondary) }
                     ForEach(store.personas) { p in row(p) }
                 }
-                Section("预览与配置") {
+                Section {
                     Button("预览当前完整 system") { preview = PersonaPreviewSheet(draft: nil) }
                     Button("导入 JSON") { importing = true }
                     Button("导出 JSON") { do { exportDocument = PersonaJSONDocument(data: try store.exportJSON()); exporting = true } catch { show("导出失败", error) } }
                     Button("新增思维") { editor = PersonaDraftSheet(persona: Persona(name: "新思维", content: "")) }
                     Button("恢复五个内置模板", role: .destructive) { notice = PersonaNotice(title: "恢复内置模板？", message: "用户条目会保留；同 ID 的内置条目将恢复默认值。", action: .reset) }
                     if let status { Text(status).font(.caption).foregroundStyle(.secondary) }
-                } footer: {
+                } header: { Text("预览与配置") } footer: {
                     Text("自检口令在本机直接回执，不发送请求。该回执只检查本地链路，不能证明模型已收到或遵循system注入。")
                 }
             }
@@ -92,12 +92,12 @@ import UniformTypeIdentifiers
         }.padding(.vertical, 5)
     }
     private func modeName(_ m: PersonaMode) -> String { switch m { case .prepend: return "前置"; case .append: return "后置"; case .replace: return "替换" } }
-    private func save(_ p: Persona) throws { try store.upsert(p); if p.enabled { try store.activateOnly(p.id) }; status = "已保存：\(p.name)" }
+    private func save(_ p: Persona) throws { try store.upsert(p); status = "已保存：\(p.name)" }
     private func perform(_ title: String, _ action: () throws -> Void) { do { try action() } catch { show(title, error) } }
     private func show(_ title: String, _ error: Error) { notice = PersonaNotice(title: title, message: String(describing: error)) }
 }
 
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 @MainActor private struct PersonaEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     let store: PersonaStore
@@ -156,7 +156,7 @@ import UniformTypeIdentifiers
     private func modeName(_ m:PersonaMode)->String{switch m{case .prepend:return "前置（保留原 system）";case .append:return "后置（保留原 system）";case .replace:return "替换原 system"}}
 }
 
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 @MainActor private struct PersonaPreviewSheetView: View {
     let store:PersonaStore;let draft:Persona?
     @State private var system="";@State private var target="";@State private var model="";@State private var check=""
@@ -180,23 +180,24 @@ import UniformTypeIdentifiers
     }.navigationTitle("思维注入预览")}}
     private var entries:[Persona]{guard let draft else{return store.personas};var p=store.personas;if let i=p.firstIndex(where:{$0.id==draft.id}){p[i]=draft}else{p.append(draft)};if draft.enabled{for i in p.indices where p[i].id != draft.id{p[i].enabled=false}};return p}
     private var result:(text:String,activeCount:Int,bytes:Int){guard store.enabled else{return(system,0,system.utf8.count)};return PersonaEngine.preview(system:system,personas:entries,target:target.isEmpty ? nil:target,model:model.isEmpty ? nil:model)}
-    private var receipt:String?{PersonaEngine.localReceipt(input:check,personas:entries)}
+    private var receipt:String?{guard store.enabled else{return nil};return PersonaEngine.localReceipt(input:check,personas:PersonaEngine.active(entries,target:target.isEmpty ? nil:target,model:model.isEmpty ? nil:model))}
 }
 
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 private struct PersonaJSONDocument:FileDocument{
     static var readableContentTypes:[UTType]{[.json]};var data:Data
     init(data:Data){self.data=data}
     init(configuration:ReadConfiguration)throws{guard let d=configuration.file.regularFileContents else{throw CocoaError(.fileReadCorruptFile)};data=d}
     func fileWrapper(configuration:WriteConfiguration)throws->FileWrapper{FileWrapper(regularFileWithContents:data)}
 }
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 private struct PersonaDraftSheet:Identifiable{let id=UUID();let persona:Persona}
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 private struct PersonaPreviewSheet:Identifiable{let id=UUID();let draft:Persona?}
-@available(iOS 16.0, macOS 12.0, *)
+@available(iOS 16.0, macOS 13.0, *)
 private struct PersonaNotice:Identifiable{
     enum Action:Equatable{case none,reset,delete(String)}
     let id=UUID();let title:String;let message:String;let action:Action
+    init(title:String,message:String,action:Action = .none){self.title=title;self.message=message;self.action=action}
 }
 private func parseFilter(_ s:String)->[String]{var seen=Set<String>();return s.components(separatedBy:CharacterSet.newlines.union(CharacterSet(charactersIn:",，"))).map{$0.trimmingCharacters(in:.whitespacesAndNewlines)}.filter{!$0.isEmpty && seen.insert($0).inserted}}

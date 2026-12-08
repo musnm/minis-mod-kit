@@ -6,7 +6,7 @@ modules=['03-host-access/reconstruction','05-reverse-toolchain/reconstruction','
 files=[]
 for module in modules:
  root=k/'features'/module
- files += list((root/'Sources').rglob('*.swift')) if (root/'Sources').exists() else [root/'PersonaEngine.swift']
+ files += list((root/'Sources').rglob('*.swift')) if (root/'Sources').exists() else [root/name for name in ('PersonaEngine.swift','PersonaViews.swift') if (root/name).exists()]
 texts={str(f):f.read_text() for f in files};names=set()
 for s in texts.values():names.update(re.findall(r'\b(?:struct|class|enum|protocol)\s+(\w+)',s))
 pattern=re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\b(?:'+ '|'.join(sorted(names,key=len,reverse=True))+r')\b')
