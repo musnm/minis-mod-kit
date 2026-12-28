@@ -9,7 +9,7 @@ header = ios / "MinisApp-Bridging-Header.h"
 value = header.read_text()
 line = '#import "ModKitAppCatalog.h"'
 if line not in value:
-    header.write_text(value + "\\n" + line + "\\n")
+    header.write_text(value + chr(10) + line + chr(10))
 source = (dest / "ModKitInstalledCatalog.swift")
 source.write_text('''import Foundation
 struct ModKitInstalledCatalog: MMKInstalledAppCatalog {
