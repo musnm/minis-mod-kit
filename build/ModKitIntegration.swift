@@ -29,20 +29,12 @@ import SwiftUI
     }
 }
 @MainActor struct ModKitPersonaView: View {
-    @State private var enabled = ModKitRuntime.persona?.enabled ?? false
-    @State private var text = ModKitRuntime.persona?.personas.first?.content ?? ""
-    @State private var status = ""
     var body: some View {
-        Form {
-            Toggle("启用 system 注入", isOn:$enabled)
-            TextEditor(text:$text).frame(minHeight:240)
-            Button("保存") {
-                guard let store = ModKitRuntime.persona else { status="配置文件无法读取"; return }
-                do { try store.upsert(MMKPersona(id:"user.default",name:"自定义",content:text,enabled:true)); try store.activateOnly("user.default"); store.enabled=enabled; status="已保存，下一次请求生效" }
-                catch { status=String(describing:error) }
-            }
-            Text(status)
-        }.navigationTitle("思维注入")
+        if let store = ModKitRuntime.persona {
+            MMKPersonaSettingsView(store:store)
+        } else {
+            Text("思维配置文件无法读取，请导出原文件后检查权限。")
+        }
     }
 }
 // Host grants are queued on the main actor; kernel work runs on the coordinator.
