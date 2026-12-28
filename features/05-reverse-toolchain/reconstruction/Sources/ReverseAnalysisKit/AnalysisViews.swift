@@ -48,18 +48,43 @@ import SwiftUI
     @State private var query=""
     @State private var includeSystem=false
     @State private var status=""
+    @State private var loading=false
     public init(catalog:InstalledAppCatalog,delivery:BinaryDelivery){self.catalog=catalog;self.delivery=delivery}
     public var body:some View {
         List {
-            Toggle("包含系统 App",isOn:$includeSystem).onChange(of:includeSystem){_ in reload()}
+            Toggle("包含系统 App",isOn:$includeSystem).onChange(of:includeSystem){_ in reload()}.disabled(loading)
             ForEach(apps.filter{query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.bundleID.localizedCaseInsensitiveContains(query)}) {app in
                 NavigationLink {TargetAppDetail(app:app,delivery:delivery)} label:{VStack(alignment:.leading){Text(app.name);Text(app.bundleID).font(.caption).foregroundColor(.secondary)}}
             }
-            if !status.isEmpty{Text(status).font(.caption).foregroundColor(.secondary)}
-        }.searchable(text:$query,prompt:"搜索名称 / Bundle ID").navigationTitle("目标 App 管理")
-        .toolbar{Button("刷新"){reload()}}.onAppear(perform:reload)
+            if loading { ProgressView() }
+            if !status.isEmpty { Text(status).font(.caption).foregroundColor(status.hasPrefix("枚举失败") ? .red : .secondary) }
+        }
+        .searchable(text:$query,prompt:"搜索名称 / Bundle ID")
+        .navigationTitle("目标 App 管理")
+        .toolbar { Button("刷新") { reload() }.disabled(loading) }
+        .onAppear(perform:reload)
     }
-    private func reload(){do{apps=try catalog.list(includeSystem:includeSystem);status="读取到 \(apps.count) 个 App"}catch{status=error.localizedDescription}}
+    private func reload() {
+        guard !loading else { return }
+        loading = true
+        status = "正在读取已安装 App…"
+        let include = includeSystem
+        Task { @MainActor in
+            let result = await Task.detached(priority: .utility) { () -> Result<[InstalledAppInfo], Error> in
+                do { return .success(try catalog.list(includeSystem: include)) }
+                catch { return .failure(error) }
+            }.value
+            loading = false
+            switch result {
+            case .success(let value):
+                apps = value
+                status = "读取到 \(value.count) 个 App"
+            case .failure(let error):
+                apps = []
+                status = "枚举失败：\(error.localizedDescription)"
+            }
+        }
+    }
 }
 @MainActor private struct TargetAppDetail:View {
     let app:InstalledAppInfo

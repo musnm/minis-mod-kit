@@ -47,7 +47,7 @@ public enum HostAccessError: Error, LocalizedError {
     @Published public private(set) var pendingRequest: HostMountRequest?
     @Published public private(set) var lastError: String?
     public var applyGrants: (([HostLocation], [String: HostMountPermission]) throws -> Void)?
-    public var resolveJailbreakRoot: () -> String? = { "/var/jb" }
+    public var resolveJailbreakRoot: () -> String? = { HostAccessManager.detectedJailbreakRoot() }
     private let defaults: UserDefaults
     private static let prefix = "reverse.hostAccess."
     public var locations: [HostLocation] { HostLocation.builtins + customLocations }
@@ -70,8 +70,40 @@ public enum HostAccessError: Error, LocalizedError {
         level = value
         defaults.set(value.rawValue, forKey: Self.prefix + "level")
     }
+    public static func canonicalPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
+    }
+    public static func detectedJailbreakRoot(defaults: UserDefaults = .standard) -> String? {
+        let fm = FileManager.default
+        var candidates: [String] = []
+        if let override = defaults.string(forKey: Self.prefix + "jbroot"), !override.isEmpty { candidates.append(override) }
+        if let env = ProcessInfo.processInfo.environment["MINIS_JBROOT"], !env.isEmpty { candidates.append(env) }
+        candidates += ["/var/jb", "/var/xina"]
+        for parent in ["/var/containers/Bundle/Application", "/var/mobile/Containers/Bundle/Application", "/var/mobile/Containers/Data/Application"] {
+            for item in (try? fm.contentsOfDirectory(atPath: parent)) ?? [] where item.hasPrefix(".jbroot-") {
+                candidates.append(URL(fileURLWithPath: parent).appendingPathComponent(item).path)
+            }
+        }
+        for item in (try? fm.contentsOfDirectory(atPath: "/")) ?? [] where item.hasPrefix(".jbroot-") { candidates.append("/" + item) }
+        for candidate in candidates {
+            let clean = canonicalPath(candidate)
+            if fm.fileExists(atPath: clean) { return clean }
+        }
+        return nil
+    }
+    public var jailbreakRoot: String? { resolveJailbreakRoot() }
+    public func setJailbreakRoot(_ path: String?) throws {
+        guard let path, !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            defaults.removeObject(forKey: Self.prefix + "jbroot")
+            return
+        }
+        guard path.hasPrefix("/"), !path.contains("\0") else { throw HostAccessError.invalidPath }
+        let clean = Self.canonicalPath(path)
+        guard FileManager.default.fileExists(atPath: clean) else { throw HostAccessError.missingPath }
+        defaults.set(clean, forKey: Self.prefix + "jbroot")
+    }
     public func resolvedPath(_ location: HostLocation) -> String {
-        location.key == "jb" ? (resolveJailbreakRoot() ?? location.path) : location.path
+        Self.canonicalPath(location.key == "jb" ? (resolveJailbreakRoot() ?? location.path) : location.path)
     }
     public func isAllowed(_ location: HostLocation) -> Bool { level != .off && mounted[location.key] != nil }
     @discardableResult public func grant(_ location: HostLocation, permission: HostMountPermission = .readOnly) throws -> Bool {
@@ -110,8 +142,8 @@ public enum HostAccessError: Error, LocalizedError {
     }
     @discardableResult public func addCustomLocation(path: String, title: String? = nil) throws -> HostLocation {
         guard path.hasPrefix("/"), !path.contains("\0") else { throw HostAccessError.invalidPath }
-        let clean = URL(fileURLWithPath: path).standardizedFileURL.path
-        if let existing = locations.first(where: { $0.path == clean }) { return existing }
+        let clean = Self.canonicalPath(path)
+        if let existing = locations.first(where: { resolvedPath($0) == clean }) { return existing }
         let key = "custom_" + Data(clean.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "=", with: "")
         let value = HostLocation(key: key, path: clean, title: title ?? clean, sensitive: true)
         customLocations.append(value); try persistCustom(); return value
@@ -124,14 +156,14 @@ public enum HostAccessError: Error, LocalizedError {
     public func needsWriteConfirmation(for path: String) -> Bool {
         guard confirmWrites else { return false }
         if mounted["root"] != nil { return true }
-        return locations.contains { $0.sensitive && mounted[$0.key] != nil && Self.contains(path, under: resolvedPath($0)) }
+        return locations.contains { $0.sensitive && mounted[$0.key] != nil && Self.contains(Self.canonicalPath(path), under: resolvedPath($0)) }
     }
     public static func contains(_ path: String, under root: String) -> Bool {
         root == "/" || path == root || path.hasPrefix(root + "/")
     }
     public func permission(for path: String) -> HostMountPermission? {
         guard level != .off else { return nil }
-        return locations.filter { mounted[$0.key] != nil && Self.contains(path, under: resolvedPath($0)) }
+        return locations.filter { mounted[$0.key] != nil && Self.contains(Self.canonicalPath(path), under: resolvedPath($0)) }
             .sorted { resolvedPath($0).count > resolvedPath($1).count }.first.flatMap { mounted[$0.key] }
     }
 }

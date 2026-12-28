@@ -4,6 +4,7 @@ import SwiftUI
     @ObservedObject private var manager: HostAccessManager
     @State private var customPath = ""
     @State private var failure: String?
+    @State private var jailbreakRootDraft = ""
     public init() { self.init(manager: .shared) }
     public init(manager: HostAccessManager) { self.manager = manager }
     private func perform(_ action: () throws -> Void) { do { try action() } catch { failure = error.localizedDescription } }
@@ -27,6 +28,35 @@ import SwiftUI
                 Button("一键授权全部位置（读写）") { let result = manager.grantAll(); if !result.skipped.isEmpty { failure = "跳过：" + result.skipped.joined(separator: ", ") } }
                     .disabled(manager.level == .off)
                 Button("撤销全部", role: .destructive) { perform { try manager.revokeAll() } }
+            }
+            Section(header: Text("越狱根"), footer: Text("自动检测会读取实际的 /var/jb、roothide .jbroot-* 或 MINIS_JBROOT。手动路径必须存在，宿主挂载会使用该真实路径。")) {
+                HStack {
+                    TextField("/var/jb 或 /.jbroot-...", text: $jailbreakRootDraft)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .font(.system(.footnote, design: .monospaced))
+                    Button("应用") {
+                        perform {
+                            try manager.setJailbreakRoot(jailbreakRootDraft.isEmpty ? nil : jailbreakRootDraft)
+                            jailbreakRootDraft = manager.jailbreakRoot ?? ""
+                        }
+                    }
+                }
+                HStack {
+                    Text("当前")
+                    Text(manager.jailbreakRoot ?? "未检测到")
+                        .font(.system(.footnote, design: .monospaced))
+                        .foregroundColor(manager.jailbreakRoot == nil ? .secondary : .primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer()
+                    Button("自动检测") {
+                        perform {
+                            try manager.setJailbreakRoot(nil)
+                            jailbreakRootDraft = manager.jailbreakRoot ?? ""
+                        }
+                    }
+                }
             }
             Section(header: Text("自定义路径")) {
                 HStack {
@@ -64,6 +94,6 @@ import SwiftUI
                 }
             }
             if let failure = failure { Section { Text(failure).foregroundColor(.red) } }
-        }.navigationTitle("宿主访问")
+        }.navigationTitle("宿主访问").onAppear { jailbreakRootDraft = manager.jailbreakRoot ?? "" }
     }
 }

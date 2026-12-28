@@ -46,7 +46,7 @@ import SwiftUI
                         })).labelsHidden()
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button("删除", role: .destructive) { run { try store.remove(item.id) } }
+                        Button("删除", role: .destructive) { remove(item) }
                     }
                     .swipeActions(edge: .leading, allowsFullSwipe: false) {
                         Button("复制") {
@@ -80,6 +80,10 @@ import SwiftUI
     }
     private func run(_ operation: () throws -> Void) {
         do { try operation() } catch { self.error = error.localizedDescription }
+    }
+    private func remove(_ item: Persona) {
+        if editing?.value.id == item.id { editing = nil }
+        run { try store.remove(item.id) }
     }
 }
 
@@ -157,4 +161,8 @@ import SwiftUI
 }
 
 @available(iOS 16.0, macOS 13.0, *)
-private struct PersonaEditRequest: Identifiable { let id = UUID(); let value: Persona }
+private struct PersonaEditRequest: Identifiable, Equatable {
+    let id: String
+    let value: Persona
+    init(value: Persona) { self.id = value.id; self.value = value }
+}

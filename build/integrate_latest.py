@@ -19,6 +19,8 @@ def convert(s):
 pbx=(ios/'Minis.xcodeproj/project.pbxproj').read_text()
 assert 'PBXFileSystemSynchronizedRootGroup' in pbx and 'AA0838CB2F3CA8A900049557 /* Terminal */' in pbx and 'path = iSH;' in pbx
 dest=ios/'iSH/Terminal/ModKit';dest.mkdir(parents=True,exist_ok=True)
+for stale in ('web_MITMProxyCore.swift','web_MITMProxyServer.swift','web_ProxySettingsView.swift'):
+    (dest/stale).unlink(missing_ok=True)
 for f in dest.glob('*.swift'):f.unlink()
 for i,(file,s) in enumerate(texts.items()):(dest/(str(i)+'_'+pathlib.Path(file).name)).write_text(convert(s))
 (dest/'ModKitIntegration.swift').write_text((k/'build/ModKitIntegration.swift').read_text())
@@ -27,7 +29,12 @@ def patch(rel,old,new):
  if new in s:return
  if s.count(old)!=1:raise RuntimeError(f'Anchor mismatch {rel}: {s.count(old)}')
  f.write_text(s.replace(old,new))
-patch('Views/Settings/SettingsSheet.swift','                Section("Agent Runtime") {','                Section { NavigationLink { ModKitSettingsView() } label: { Label("扩展功能", systemImage: "wrench.and.screwdriver") } }\n                Section("Agent Runtime") {')
+f=ios/'Views/Settings/SettingsSheet.swift';s=f.read_text()
+s=s.replace('    case cloudSync\n    case backup\n    case captureProxy\n    case biometric\n    case providerDetail(instanceId: String)\n','    case cloudSync\n    case backup\n    case biometric\n    case providerDetail(instanceId: String)\n')
+s=s.replace('                }\n\n                // [T-net-ios-phase2] Built-in Tailscale + proxies.\n                // [T-ios-network-section] Its own section below Storage (it\n                // was one "Network" row in Agent Runtime): routing, proxies,\n                // Tailscale, and the Shell Container\'s DNS, which the Rootfs\n                // Management page also keeps.\n                Section("Network") {\n                    NavigationLink(value: SettingsDestination.captureProxy) {\n                        Label("抓包代理", systemImage: "network")\n                    }\n                    .accessibilityIdentifier("settings.row.captureProxy")\n                    NavigationLink(value: SettingsDestination.network) {\n                        settingsRow("Network Routing", symbol: "network", color: .indigo)\n','                }\n\n                Section("Network") {\n                    NavigationLink(value: SettingsDestination.network) {\n                        settingsRow("Network Routing", symbol: "network", color: .indigo)\n')
+s=s.replace('                case .backup:\n                    BackupAndRestoreView()\n                case .captureProxy:\n                    MMKProxySettingsView()\n                case .biometric:\n                    FaceIDProtectionSettingsView()\n','                case .backup:\n                    BackupAndRestoreView()\n                case .biometric:\n                    FaceIDProtectionSettingsView()\n')
+f.write_text(s)
+patch('Views/Settings/SettingsSheet.swift', '                Section("Agent Runtime") {', '                Section("扩展功能") {\n                    NavigationLink {\n                        MMKHostAccessSettingsView(manager: ModKitRuntime.host)\n                    } label: {\n                        Label("宿主访问", systemImage: "folder.badge.gearshape")\n                    }\n                    .accessibilityIdentifier("settings.row.hostAccess")\n                    NavigationLink {\n                        MMKAnalysisSettingsView(\n                            settings: ModKitRuntime.analysis,\n                            probe: { try await ModKitRuntime.probeAnalysisTools() },\n                            targets: { AnyView(MMKTargetAppsView(catalog: ModKitInstalledCatalog(), delivery: ModKitRuntime.analysisDelivery)) }\n                        )\n                    } label: {\n                        Label("逆向分析与目标 App", systemImage: "doc.text.magnifyingglass")\n                    }\n                    .accessibilityIdentifier("settings.row.analysis")\n                    NavigationLink {\n                        ModKitPersonaView()\n                    } label: {\n                        Label("思维注入", systemImage: "sparkles")\n                    }\n                    .accessibilityIdentifier("settings.row.persona")\n                }\n\n                Section("Agent Runtime") {')
 patch('Agent/Chat/AIChatViewModel+ToolDefinitions.swift','        return tools','        tools += ModKitRuntime.toolDefinitions()\n        return tools')
 old='        switch tu.name {\n        case "shell_execute":'
 new='''        switch tu.name {
@@ -52,4 +59,5 @@ s=s[:start]+'''    func resolvedContextWindow(for model: LLMModel) -> (window: I
 patch('Agent/Chat/AIChatViewModel+Compaction.swift','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {','    func checkContextBeforeSend(site: String = "pre-send") -> ContextPolicy.CheckResult {\n        if !ModKitRuntime.context.resolve(modelWindow:0,session:sessionId).autoCompactEnabled { return .ok }')
 subprocess.run([sys.executable,str(k/'build/fix_app_group_crash.py'),str(u)],check=True)
 subprocess.run([sys.executable,str(k/'build/complete_feature_hooks.py'),'--upstream',str(u),'--repo',str(k)],check=True)
+subprocess.run([sys.executable,str(k/'build/finish_runtime_repairs.py'),str(u)],check=True)
 print(json.dumps({'modules':modules,'files':len(list(dest.glob('*.swift'))),'request_sites':s.count(newcall),'upstream_policy':'preserved'},indent=2))

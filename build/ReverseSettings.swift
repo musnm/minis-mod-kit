@@ -21,7 +21,6 @@ public struct ReverseSettingsView: View {
         List {
             Section {
                 NavigationLink("宿主访问") { HostAccessSettingsView() }
-                NavigationLink("抓包代理") { ProxySettingsView() }
                 NavigationLink("中转站") { RelaySettingsView() }
             } header: {
                 Text("逆向功能")

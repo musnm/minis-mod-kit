@@ -25,10 +25,11 @@ echo
 echo "[*] 自检"
 r2 -v | head -1
 python3 -c 'import capstone; print("capstone", capstone.__version__)' || echo "capstone 模块缺失"
-if r2 -qc 'Lc' -- 2>/dev/null | grep -qi ghidra; then
-    echo "r2ghidra 已加载"
+pdg_output=$(r2 -q -e scr.color=0 -c 'aaa;s entry0;pdg;q' /bin/busybox 2>&1 || true)
+if printf %s "$pdg_output" | grep -Eq 'return|void|int'; then
+    echo "r2ghidra 已验证（pdg 可执行）"
 else
-    echo "r2ghidra 未加载（macho-decompile 不可用，r2 pdc 仍可用）"
+    echo "r2ghidra 实际反编译失败（r2 pdc 仍可用）"
 fi
 file --version | head -1
 sqlite3 --version | head -1

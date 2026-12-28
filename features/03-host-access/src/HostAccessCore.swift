@@ -169,23 +169,14 @@ public final class HostAccessManager: ObservableObject {
     // MARK: 越狱根
 
     public static func resolveJailbreakRoot(defaults: UserDefaults = .standard) -> String? {
-        let fm = FileManager.default
-
-        if let override = defaults.string(forKey: jbrootDefaultsKey), fm.fileExists(atPath: override) {
-            return override
-        }
-        if let env = ProcessInfo.processInfo.environment["MINIS_JBROOT"], fm.fileExists(atPath: env) {
-            return env
-        }
-        if let root = FuckScanJailbreakRoot() {
-            return root
-        }
-        return nil
+        JailbreakRoot.resolve(defaults: defaults)
     }
 
     public func setJailbreakRoot(_ path: String?) {
-        if let path, !path.isEmpty {
-            defaults.set(path, forKey: HostAccessManager.jbrootDefaultsKey)
+        if let path, !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let clean = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath().path
+            guard clean.hasPrefix("/"), FileManager.default.fileExists(atPath: clean) else { return }
+            defaults.set(clean, forKey: HostAccessManager.jbrootDefaultsKey)
         } else {
             defaults.removeObject(forKey: HostAccessManager.jbrootDefaultsKey)
         }

@@ -2,20 +2,7 @@
 import pathlib,sys
 root=pathlib.Path(sys.argv[1]);ios=root/'src/ios';dest=ios/'iSH/Terminal/ModKit'
 p=next(dest.glob('*_HostAccessManager.swift'));s=p.read_text()
-old='''    public func resolvedPath(_ location: MMKHostLocation) -> String {
-        location.key == "jb" ? (resolveJailbreakRoot() ?? location.path) : location.path
-    }'''
-new='''    public static func canonicalPath(_ path:String)->String {
-        URL(fileURLWithPath:path).standardizedFileURL.resolvingSymlinksInPath().path
-    }
-    public func resolvedPath(_ location: MMKHostLocation) -> String {
-        Self.canonicalPath(location.key == "jb" ? (resolveJailbreakRoot() ?? location.path) : location.path)
-    }'''
-assert s.count(old)==1;s=s.replace(old,new)
-s=s.replace('Self.contains(path, under: resolvedPath($0))','Self.contains(Self.canonicalPath(path), under: resolvedPath($0))')
-s=s.replace('let clean = URL(fileURLWithPath: path).standardizedFileURL.path','let clean = Self.canonicalPath(path)')
-s=s.replace('locations.first(where: { $0.path == clean })','locations.first(where: { resolvedPath($0) == clean })')
-p.write_text(s)
+assert 'public static func canonicalPath(' in s, 'Canonical host path resolver missing'
 p=dest/'ModKitIntegration.swift';s=p.read_text()
 s=s.replace('"content":string("UTF8 content")],required:["tool_title","action","path"]','"content":string("UTF8 content"),"bundle_id":string("Bundle identifier for container"),"keyword":string("Filename search"),"limit":AgentToolParam(type:.integer,description:"Maximum results")],required:["tool_title","action"]')
 s=s.replace('Actions: ls,read,deliver,write,rm.','Actions: list_apps,container,ls,read,deliver,search,write,rm.')
